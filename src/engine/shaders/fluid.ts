@@ -110,12 +110,12 @@ vec2 psiGrad(vec2 p, vec2 k, float w, float ph, float a){
 void main(){
   vec2 p = vec2(vUv.x * aspect, vUv.y);
   vec2 g = vec2(0.0);
-  g += psiGrad(p, vec2(2.1, 1.3), 0.21, 0.0, 1.0) * 0.55 * uAmbient;
-  g += psiGrad(p, vec2(-1.4, 2.6), -0.17, 1.7, 1.0) * 0.45 * uAmbient;
-  g += psiGrad(p, vec2(5.3, -4.1), 0.43, 0.6, 1.0) * 0.16 * uTurb;
-  g += psiGrad(p, vec2(-7.7, 6.2), -0.51, 2.9, 1.0) * 0.09 * uTurb;
-  g += psiGrad(p, vec2(11.9, 9.3), 0.77, 4.1, 1.0) * 0.045 * uTurb;
+  g += psiGrad(p, vec2(2.1, 1.3), 0.09, 0.0, 1.0) * 0.55 * uAmbient;
+  g += psiGrad(p, vec2(-1.4, 2.6), -0.07, 1.7, 1.0) * 0.45 * uAmbient;
+  g += psiGrad(p, vec2(5.3, -4.1), 0.18, 0.6, 1.0) * 0.16 * uTurb;
+  g += psiGrad(p, vec2(-7.7, 6.2), -0.21, 2.9, 1.0) * 0.09 * uTurb;
+  g += psiGrad(p, vec2(11.9, 9.3), 0.32, 4.1, 1.0) * 0.045 * uTurb;
   vec2 f = vec2(g.y, -g.x);
-  vec2 v = texture2D(uVelocity, vUv).xy + f * 55.0 * dt;
+  vec2 v = texture2D(uVelocity, vUv).xy + f * 24.0 * dt;
   gl_FragColor = vec4(v, 0.0, 1.0);
 }`;

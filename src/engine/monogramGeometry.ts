@@ -21,10 +21,10 @@ export function buildMonogramGeometry(segments: number): THREE.BufferGeometry {
   for (const [a, b] of STROKES) {
     const dx = b[0] - a[0], dy = b[1] - a[1];
     const len = Math.hypot(dx, dy);
-    const g = new THREE.CapsuleGeometry(R, len, Math.round(segments / 3), segments, Math.round(segments * 1.2));
+    const g = new THREE.CapsuleGeometry(R, len, Math.round(segments / 2), segments, Math.round(segments * 1.2));
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / len, dy / len, 0));
     const m = new THREE.Matrix4().compose(
-      new THREE.Vector3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0), q, new THREE.Vector3(1, 1, 0.62),
+      new THREE.Vector3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0), q, new THREE.Vector3(1, 1, 0.78),
     );
     g.applyMatrix4(m);
     parts.push(g);

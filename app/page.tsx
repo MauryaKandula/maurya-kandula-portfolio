@@ -1,5 +1,5 @@
-import Portfolio from "@/ui/Portfolio";
+import HomeView from "@/ui/HomeView";
 
 export default function Page() {
-  return <Portfolio />;
+  return <HomeView />;
 }

@@ -81,12 +81,12 @@ void main(){
   vec2 vel = texture2D(uVel, uv).xy;
   float speed = length(vel);
 
-  // optical distortion + chromatic dispersion of the backdrop seen through the liquid film
-  vec2 off = -g * (0.9 * uRefr) * (0.6 + h);
+  // optical distortion + subtle chromatic dispersion of the backdrop seen through the liquid film
+  vec2 off = -g * (0.8 * uRefr) * (0.6 + h);
   vec3 bg;
-  bg.r = backdrop(uv + off * 0.85, asp).r;
+  bg.r = backdrop(uv + off * 0.97, asp).r;
   bg.g = backdrop(uv + off * 1.00, asp).g;
-  bg.b = backdrop(uv + off * 1.20, asp).b;
+  bg.b = backdrop(uv + off * 1.03, asp).b;
 
   // liquid-metal film shading
   float cover = smoothstep(0.015, 0.4, h);
@@ -132,13 +132,13 @@ vec3 deform(vec3 p, vec3 n, out float disp){
   float stagger = (p.x * 0.5 + 0.5) * 0.35 + snoise(p * 0.8) * 0.08;
   float t = easeOut(uForm * 1.45 - stagger);
   vec3 blob = normalize(p + vec3(1e-3)) * 1.25;
-  blob += n * snoise(p * 1.6 + vec3(0.0, uTime * 0.5, 0.0)) * 0.16;
+  blob += n * snoise(p * 1.4 + vec3(0.0, uTime * 0.18, 0.0)) * 0.11;
   vec3 q = mix(blob, p, t);
 
-  // procedural surface motion: slow swells + finer ripples
-  float nz = snoise(p * 1.35 + vec3(0.0, 0.0, uTime * 0.32));
-  float nz2 = snoise(p * 3.4 - vec3(uTime * 0.4, 0.0, 0.0));
-  float d = (nz * 0.055 + nz2 * 0.016) * uDeform * (1.0 + (1.0 - t) * 2.2);
+  // procedural surface motion: slow 8-15s organic swells + subtle micro ripples
+  float nz = snoise(p * 1.25 + vec3(0.0, 0.0, uTime * 0.09));
+  float nz2 = snoise(p * 2.8 - vec3(uTime * 0.14, 0.0, 0.0));
+  float d = (nz * 0.042 + nz2 * 0.011) * uDeform * (1.0 + (1.0 - t) * 0.75);
 
   // pointer: metal swells toward the cursor
   vec2 dp = p.xy - uPointer.xy;
@@ -151,11 +151,11 @@ vec3 deform(vec3 p, vec3 n, out float disp){
   float w = sin((r - front) * 10.0) * exp(-pow((r - front) * 2.4, 2.0)) * exp(-uClick.z * 1.1);
   d += w * 0.14 * uRipple * step(0.0, uClick.z);
 
-  // scroll: the form twists and stretches as the camera moves through it
-  float tw = uScroll * 0.7 * p.y;
+  // scroll: subtle organic sway while preserving true 3D letterform proportions during 360-degree Y rotation
+  float tw = uScroll * 0.16 * p.y;
   float cs = cos(tw), sn = sin(tw);
   q.xz = mat2(cs, -sn, sn, cs) * q.xz;
-  q.x += sin(p.y * 2.2 + uScroll * 5.0) * uScroll * 0.18;
+  q.x += sin(p.y * 2.0 + uScroll * 3.14) * uScroll * 0.04;
 
   disp = d;
   vForm = t;
@@ -168,8 +168,8 @@ void main(){
   vec3 bt = cross(n0, tg);
   float d0, d1, d2;
   vec3 P0 = deform(position, n0, d0);
-  vec3 P1 = deform(position + tg * 0.02, n0, d1);
-  vec3 P2 = deform(position + bt * 0.02, n0, d2);
+  vec3 P1 = deform(position + tg * 0.032, n0, d1);
+  vec3 P2 = deform(position + bt * 0.032, n0, d2);
   vec3 nn = normalize(cross(P1 - P0, P2 - P0));
   if (dot(nn, n0) < 0.0) nn = -nn;
   vDisp = d0;

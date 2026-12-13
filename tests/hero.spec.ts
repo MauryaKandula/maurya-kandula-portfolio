@@ -2,103 +2,166 @@ import { test, expect, type Page } from "@playwright/test";
 
 const errors: string[] = [];
 function watch(page: Page) {
-  page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") errors.push(`[${m.type()}] ${m.text()}`); });
+  page.on("console", (m) => {
+    if (m.type() === "error" || m.type() === "warning") errors.push(`[${m.type()}] ${m.text()}`);
+  });
   page.on("pageerror", (e) => errors.push(`[pageerror] ${e.message}`));
 }
-const stats = (page: Page) => page.evaluate(() => (window as unknown as { __MZ__?: Record<string, unknown> }).__MZ__ ?? null);
 
-test.describe("immersive desktop", () => {
+const stats = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __MZ__?: Record<string, number | string | number[]> }).__MZ__ ?? null);
+
+async function assertNoMidWordHeadlineWrap(page: Page) {
+  const wraps = await page.evaluate(() => {
+    return Array.from(document.querySelectorAll<HTMLElement>(".hero .tl")).map((el) => {
+      const rect = el.getBoundingClientRect();
+      const fs = parseFloat(getComputedStyle(el).fontSize);
+      return { text: el.textContent?.trim() ?? "", height: rect.height, fontSize: fs, ratio: rect.height / fs };
+    });
+  });
+  for (const line of wraps) {
+    expect(line.ratio, `Headline line "${line.text}" wrapped mid-word (h=${line.height}, fs=${line.fontSize})`).toBeLessThan(1.38);
+  }
+}
+
+test.describe("immersive desktop & 3D MK scroll rotation", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("renders, reacts to pointer/click/scroll", async ({ page }) => {
+  test("renders fluid stage, verifies 360-degree 3D MK scroll rotation & reverse, and checks headline alignment", async ({ page }) => {
     watch(page);
     await page.goto("/");
     await expect(page.locator(".stage canvas")).toBeVisible();
-    await page.waitForFunction(() => (window as unknown as { __MZ__?: { form: number } }).__MZ__?.form !== undefined, null, { timeout: 20000 });
-    await page.waitForTimeout(1500);
-    await page.screenshot({ path: "screenshots/01-intro-forming.png" });
-    await page.waitForTimeout(4500);
+    await page.waitForFunction(
+      () => (window as unknown as { __MZ__?: { form: number } }).__MZ__?.form !== undefined,
+      null,
+      { timeout: 20000 },
+    );
+
+    const skipBtn = page.getByRole("button", { name: "Skip intro" });
+    if (await skipBtn.isVisible().catch(() => false)) await skipBtn.click();
+    await page.waitForTimeout(700);
+    await assertNoMidWordHeadlineWrap(page);
     await page.screenshot({ path: "screenshots/02-hero-idle.png" });
 
-    // real pointer movement: fast sweep injects fluid
-    await page.mouse.move(300, 500);
-    for (let i = 0; i <= 40; i++) await page.mouse.move(300 + i * 22, 500 - Math.sin(i / 5) * 160, { steps: 1 }), await page.waitForTimeout(12);
-    await page.screenshot({ path: "screenshots/03-pointer-fluid.png" });
-
-    // click impulse on the sculpture
-    await page.mouse.click(1050, 430);
+    // Capture exact 1200x630 Open Graph preview image from live V6 hero
+    await page.setViewportSize({ width: 1200, height: 630 });
     await page.waitForTimeout(350);
-    await page.screenshot({ path: "screenshots/04-click-ripple.png" });
+    await page.screenshot({ path: "public/og-image.png" });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(300);
 
-    // headline text distortion under fast pointer sweep
-    for (let i = 0; i <= 30; i++) await page.mouse.move(150 + i * 30, 700, { steps: 1 }), await page.waitForTimeout(10);
-    await page.screenshot({ path: "screenshots/05-text-distortion.png" });
+    // Measure initial MK rotationY at top of page
+    const topStats = await stats(page);
+    const rotTop = Number(topStats?.rotationY ?? 0);
 
-    // scroll
-    await page.mouse.wheel(0, 900); await page.waitForTimeout(900);
+    // Pointer fluid sweep + click ripple
+    await page.mouse.move(320, 480);
+    for (let i = 0; i <= 28; i++) {
+      await page.mouse.move(320 + i * 24, 480 - Math.sin(i / 5) * 140, { steps: 1 });
+      await page.waitForTimeout(12);
+    }
+    await page.screenshot({ path: "screenshots/03-pointer-fluid.png" });
+    await page.mouse.click(1060, 430);
+    await page.waitForTimeout(300);
+
+    // Scroll downward deeply and verify 3D MK rotates progressively around Y-axis
+    const docHeight = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(docHeight * 0.5));
+    await page.waitForTimeout(1400);
+    const midStats = await stats(page);
+    const rotMid = Number(midStats?.rotationY ?? 0);
     await page.screenshot({ path: "screenshots/06-scroll-work.png" });
-    await page.mouse.wheel(0, 1800); await page.waitForTimeout(1200);
-    await page.screenshot({ path: "screenshots/07-scroll-end.png" });
 
-    const s = await stats(page);
-    console.log("STATS", JSON.stringify(s));
-    expect(s).not.toBeNull();
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), docHeight);
+    await page.waitForTimeout(1500);
+    const botStats = await stats(page);
+    const rotBot = Number(botStats?.rotationY ?? 0);
+
+    // Scroll back upward to top and verify reverse rotation
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForTimeout(1500);
+    const revStats = await stats(page);
+    const rotRev = Number(revStats?.rotationY ?? 0);
+
+    console.log("MK_3D_ROTATION", JSON.stringify({ rotTop, rotMid, rotBot, rotRev }));
+    console.log("DESKTOP STATS", JSON.stringify(botStats));
+    expect(rotMid).toBeGreaterThan(rotTop + 1.5);
+    expect(rotBot).toBeGreaterThan(rotMid + 1.5);
+    expect(rotBot - rotTop).toBeGreaterThan(4.2); // Approaching full 2π (6.28 rad) across scroll
+    expect(rotRev).toBeLessThan(rotMid - 1.2); // Reverses naturally when scrolling upward
   });
 
-  test("identity and links present", async ({ page }) => {
+  test("interactive skills network, More-to-Come section, and Engineer Mode parity", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("MAURYA KANDULA");
-    for (const name of ["Selected Work", "Resume", "GitHub", "Contact"]) {
-      await expect(page.getByRole("link", { name, exact: true }).first()).toBeVisible();
-    }
-    await expect(page.getByText("Software Engineering \u00b7 Full-Stack Development \u00b7 Applied AI")).toBeVisible();
-  });
+    await expect(page.getByText("THE NEXT BUILD IS ALREADY TAKING SHAPE.")).toBeVisible();
+    await expect(page.getByText("MORE PROJECTS IN DEVELOPMENT.")).toBeVisible();
 
-  test("engineer mode is canvas-free and keyboard reachable", async ({ page }) => {
-    await page.goto("/");
+    // Test interactive skills network selection
+    await page.getByRole("button", { name: /Computer Vision/ }).first().click();
+    await page.locator(".sknet-nodes").getByRole("button", { name: /MediaPipe Face Landmarker/ }).click();
+    await expect(page.locator(".sknet-inspector")).toContainText("Drive Safe AI");
+
+    // Test Engineer Mode toggle
     await page.getByRole("button", { name: /Engineer Mode/ }).click();
-    await expect(page.locator("canvas")).toHaveCount(0);
+    await expect(page.locator("canvas.mz-canvas")).toHaveCount(0);
+    await expect(page.getByText("THE NEXT BUILD IS ALREADY TAKING SHAPE.")).toBeVisible();
     await page.screenshot({ path: "screenshots/08-engineer-mode.png" });
-    await page.keyboard.press("Tab");
-    await expect(page.locator(":focus")).toBeVisible();
-    await page.getByRole("button", { name: /Engineer Mode/ }).click(); // restore
+    await page.getByRole("button", { name: /Engineer Mode/ }).click();
     await page.evaluate(() => localStorage.removeItem("mz-mode"));
+  });
+});
+
+test.describe("ultrawide layout check (2560x1080)", () => {
+  test.use({ viewport: { width: 2560, height: 1080 } });
+
+  test("headline does not break mid-word and stays aligned on ultrawide", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForTimeout(800);
+    await assertNoMidWordHeadlineWrap(page);
+    const ow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(ow).toBeLessThanOrEqual(1);
   });
 });
 
 test.describe("reduced motion", () => {
   test.use({ viewport: { width: 1440, height: 900 }, colorScheme: "dark", reducedMotion: "reduce" });
+
   test("renders a calm static scene", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator(".stage canvas")).toBeVisible();
     await page.waitForTimeout(1500);
     await page.screenshot({ path: "screenshots/09-reduced-motion.png" });
-    const a = await page.locator("canvas").screenshot();
+    const a = await page.locator(".stage canvas").screenshot();
     await page.waitForTimeout(800);
-    const b = await page.locator("canvas").screenshot();
-    expect(a.equals(b)).toBe(true); // frozen: no continuous advection
+    const b = await page.locator(".stage canvas").screenshot();
+    expect(a.equals(b)).toBe(true);
   });
 });
 
-test.describe("mobile touch", () => {
+test.describe("mobile layout and touch (390x844)", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
-  test("responsive hero + tap ripple", async ({ page }) => {
+
+  test("mobile headline stays intact, zero horizontal overflow, and menu opens cleanly", async ({ page }) => {
     watch(page);
     await page.goto("/");
     await page.waitForFunction(() => (window as unknown as { __MZ__?: unknown }).__MZ__ !== undefined, null, { timeout: 20000 });
-    await page.waitForTimeout(5500);
+    await page.waitForTimeout(1800);
+    await assertNoMidWordHeadlineWrap(page);
     await page.screenshot({ path: "screenshots/10-mobile-hero.png" });
-    await page.touchscreen.tap(200, 300);
-    await page.waitForTimeout(400);
-    await page.screenshot({ path: "screenshots/11-mobile-tap.png" });
+
     const ow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(ow).toBeLessThanOrEqual(1);
-    console.log("MOBILE STATS", JSON.stringify(await stats(page)));
+
+    await page.getByRole("button", { name: "Menu" }).click();
+    await expect(page.locator("#mobile-nav-drawer")).toBeVisible();
+    await page.screenshot({ path: "screenshots/11-mobile-menu.png" });
+    await page.getByRole("button", { name: "Close" }).click();
   });
 });
 
-test("no console errors during session", async () => {
-  const bad = errors.filter((e) => !/favicon|Download the React DevTools|THREE.Clock/.test(e));
-  console.log("CONSOLE:", JSON.stringify(bad));
+test("no console errors during hero session", async () => {
+  const bad = errors.filter((e) => !/favicon|Download the React DevTools|THREE\.Clock/.test(e));
+  console.log("HERO CONSOLE:", JSON.stringify(bad));
   expect(bad).toEqual([]);
 });

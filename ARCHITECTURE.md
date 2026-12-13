@@ -1,16 +1,18 @@
-# Architecture
+# Architecture — MAURYA / ZERO (V6 Production)
 
 ```
-gsap.ticker (clock.ts)  ──►  UI subscribers (springs, cursor, text distortion, magnetic buttons, scroll smoothing)
-                        └─►  R3F advance()  ──►  Scene.useFrame
-                                   │  inputs → splats → FluidSim.step → uniforms → render
-                                   ├─ background: composite shader (fluid film over backdrop)
-                                   └─ MK monogram mesh (vertex deformation + chrome shader)
+gsap.ticker (src/engine/clock.ts — sole rAF loop)
+  ├── UI springs & interactions (Cursor, MagneticLink, SplitText, scroll smoothing)
+  ├── Visible interactive previews, MoreToCome canvas & Engineering Lab (IntersectionObserver-gated onTick)
+  └── R3F advance() ──► Scene.useFrame
+         ├── Inputs → splats → FluidSim.step (half-float ping-pong FBOs)
+         ├── Composite shader (liquid-metal film + backdrop)
+         └── MK monogram mesh (360° Y-axis scroll rotation + GPU deformation + chrome shader)
 ```
-- **FluidSim** (`engine/FluidSim.ts`, shaders in `engine/shaders/fluid.ts`): half-float ping-pong FBOs; ambient stream-function flow, vorticity confinement, viscosity, divergence, Jacobi pressure (clear-decayed), projection, semi-Lagrangian advection of velocity and dye. Adaptive resolution via `resize()` (disposes old targets).
-- **Monogram** (`monogramGeometry.ts`, `monoVert/monoFrag`): merged capsule strokes; vertex shader does formation morph, simplex-noise swells, pointer swell, click ripple front, scroll twist; normals rebuilt by finite differences of the deformed surface.
-- **Quality** (`quality.ts`): tiers high/medium/low/minimal; measured frame-time windows downgrade (and cautiously upgrade once) ; DPR clamped per tier × `resolutionScale`.
-- **UI** (`src/ui`): DOM text/nav above the canvas; Engineer Mode unmounts the canvas entirely.
-- **Dev panel** (`ui/DevPanel.ts`): lil-gui, dynamically imported only when `NODE_ENV==="development"` and `?dev`; absent from production bundles.
-- **Library decisions**: `@react-three/drei` and `@react-three/postprocessing` verified compatible (peer ranges OK for React 19 / three 0.187) but intentionally NOT installed — bloom is computed from the fluid thickness field inside the composite shader, avoiding a second render pipeline. `motion` not installed: springs are a 20-line class on the shared clock, avoiding overlapping animation systems.
-- **Linting**: `Scene.tsx` disables `react-hooks/immutability` (imperative render loop); `Portfolio.tsx` disables `set-state-in-effect` (post-hydration capability detection).
+
+## Core Architecture
+- **Unified Clock & Motion (`src/engine/clock.ts`, `motionConfig.ts`, `params.ts`, `spring.ts`)**: Single `gsap.ticker` loop suspended automatically in background tabs (`document.hidden`). Zero external `requestAnimationFrame` loops.
+- **WebGL Simulation (`src/engine/FluidSim.ts`, `shaders/fluid.ts`, `shaders/display.ts`, `monogramGeometry.ts`)**: Half-float ping-pong FBO Navier-Stokes solver + centered 3D `MK` sculpture (`Z = 0.78`) with progressive `0 → 2π` Y-axis scroll rotation and adaptive tier scaling (`quality.ts`).
+- **Persistent App Shell (`src/ui/SiteShell.tsx`, `ModeContext.tsx`, `AskMaurya.tsx`)**: Keeps a single WebGL context alive across `/`, `/projects`, `/work/[slug]`, `/lab`, `/hire`, and `/resume`, passing `subdued={pathname !== "/"}` on inner routes, adapting desktop pill navigation into a zero-overflow mobile drawer (`<= 960px`), and mounting the local deterministic **Ask Maurya** guide globally.
+- **Expandable Verified Data Layer (`src/data/projects.ts`, `skills.ts`, `caseStudiesPart1.ts`, `caseStudiesPart2.ts`, `src/content.ts`)**: 14 public entries, 11 15-section technical case studies, 15-category interactive skill network distinguishing *Demonstrated* vs. *Currently Learning*, and cached GitHub public API feed with verified fallback.
+- **Deployment Architecture (`next.config.ts`, `src/lib/siteConfig.ts`, `.github/workflows/deploy.yml`)**: All 21 routes pre-render statically (zero server-side secrets or runtime DBs). Supports both local/Vercel Node server mode (with security headers) and GitHub Pages static export (`STATIC_EXPORT=true`, `NEXT_PUBLIC_BASE_PATH`, `withBase()` asset helper).

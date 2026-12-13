@@ -8,6 +8,7 @@ import { FluidSim, supportsFluid } from "@/engine/FluidSim";
 import { buildMonogramGeometry } from "@/engine/monogramGeometry";
 import { compositeFrag, compositeVert, monoFrag, monoVert } from "@/engine/shaders/display";
 import { onTick, clock } from "@/engine/clock";
+import { MOTION, motionDuration } from "@/engine/motionConfig";
 import { params } from "@/engine/params";
 import { state } from "@/engine/state";
 import { QualityController, TIERS, initialTier, type Tier } from "@/engine/quality";
@@ -22,7 +23,13 @@ const smooth = (x: number) => x * x * (3 - 2 * x);
 
 declare global { interface Window { __MZ__?: Record<string, unknown> } }
 
-export default function Scene({ onFail }: { onFail: (why: string) => void }) {
+export function skipIntro() {
+  state.intro = 1;
+  state.form = 1;
+  try { sessionStorage.setItem(MOTION.entrance.sessionKey, "1"); } catch {}
+}
+
+export default function Scene({ onFail, subdued = false }: { onFail: (why: string) => void; subdued?: boolean }) {
   const gl = useThree((r) => r.gl);
   const advance = useThree((r) => r.advance);
   const setDpr = useThree((r) => r.setDpr);
@@ -32,7 +39,14 @@ export default function Scene({ onFail }: { onFail: (why: string) => void }) {
   const group = useRef<THREE.Group>(null);
   const frozen = useRef(0);
   const prevPtr = useRef({ x: 0.5, y: 0.5 });
-  const springs = useMemo(() => ({ rx: new Spring(0, 0, 70, 11), ry: new Spring(0, 0, 70, 11), px: new Spring(0, 0, 120, 16), py: new Spring(0, 0, 120, 16), force: new Spring(0, 0, 60, 9) }), []);
+  const springs = useMemo(() => ({
+    rx: new Spring(0, 0, MOTION.monogram.rotK, MOTION.monogram.rotC),
+    ry: new Spring(0, 0, MOTION.monogram.rotK, MOTION.monogram.rotC),
+    px: new Spring(0, 0, MOTION.monogram.ptrK, MOTION.monogram.ptrC),
+    py: new Spring(0, 0, MOTION.monogram.ptrK, MOTION.monogram.ptrC),
+    force: new Spring(0, 0, MOTION.monogram.forceK, MOTION.monogram.forceC),
+    subdued: new Spring(subdued ? 1 : 0, subdued ? 1 : 0, 28, 11),
+  }), [subdued]);
   const clickAge = useRef(99);
   const clickPos = useRef(new THREE.Vector2());
   const burstDone = useRef(0);
@@ -116,9 +130,9 @@ export default function Scene({ onFail }: { onFail: (why: string) => void }) {
     const sp = Math.hypot(dx * aspect, dy) / dt; // screen-heights / second
     ptr.speed += (sp - ptr.speed) * Math.min(1, dt * 12);
     if (ptr.seen && !state.reduced && (Math.abs(dx) + Math.abs(dy)) > 1e-5) {
-      const k = Math.min(ptr.speed / 1.6, 1);
-      const col = [BLUE[0] + (CYAN[0] - BLUE[0]) * k, BLUE[1] + (CYAN[1] - BLUE[1]) * k, BLUE[2] + (CYAN[2] - BLUE[2]) * k].map((c) => c * (0.05 + 0.2 * k) * P.fluid.pointerInfluence) as [number, number, number];
-      s.splat({ x: ptr.x, y: ptr.y, dx: dx * 5200 * P.fluid.pointerInfluence, dy: dy * 5200 * P.fluid.pointerInfluence, color: col, radius: P.fluid.splatRadius * (0.8 + k * 0.7) });
+      const k = Math.min(ptr.speed / 2.2, 1);
+      const col = [BLUE[0] + (CYAN[0] - BLUE[0]) * k, BLUE[1] + (CYAN[1] - BLUE[1]) * k, BLUE[2] + (CYAN[2] - BLUE[2]) * k].map((c) => c * (0.045 + 0.16 * k) * P.fluid.pointerInfluence) as [number, number, number];
+      s.splat({ x: ptr.x, y: ptr.y, dx: dx * 3400 * P.fluid.pointerInfluence, dy: dy * 3400 * P.fluid.pointerInfluence, color: col, radius: P.fluid.splatRadius * (0.85 + k * 0.55) });
     }
     while (state.clicks.length) {
       const c = state.clicks.shift()!;
@@ -147,40 +161,49 @@ export default function Scene({ onFail }: { onFail: (why: string) => void }) {
 
     // autonomous emitters riding the monogram's ends keep fluid and sculpture visually joined
     if (!state.reduced) {
-      const ph = t * 0.35;
-      const mx = group.current ? 0.5 + (group.current.position.x / (Math.tan((FOV * Math.PI) / 360) * CAM_Z * aspect)) * 0.5 : 0.68;
+      const ph = t * 0.18;
+      const mx = group.current ? 0.5 + (group.current.position.x / (Math.tan((FOV * Math.PI) / 360) * CAM_Z * aspect)) * 0.5 : 0.72;
       for (let i = 0; i < 2; i++) {
         const a = ph + i * Math.PI;
-        s.splat({ x: mx + Math.cos(a * 1.3) * 0.16 / aspect * 1.6, y: 0.5 + Math.sin(a) * 0.22, dx: Math.cos(a + 1.2) * 90 * P.fluid.ambient, dy: Math.sin(a + 1.2) * 90 * P.fluid.ambient, color: (i ? CYAN : BLUE).map((v) => v * 0.06 * P.fluid.ambient) as [number, number, number], radius: 0.09 });
+        s.splat({ x: mx + Math.cos(a * 1.2) * 0.14 / aspect * 1.6, y: 0.5 + Math.sin(a) * 0.18, dx: Math.cos(a + 1.2) * 52 * P.fluid.ambient, dy: Math.sin(a + 1.2) * 52 * P.fluid.ambient, color: (i ? CYAN : BLUE).map((v) => v * 0.045 * P.fluid.ambient) as [number, number, number], radius: 0.09 });
       }
     }
 
     s.step(dt, state.reduced ? 0 : 1, tierRef.current.pressureIter + Math.round((P.fluid.pressureIterations - 18) * 0.5));
 
     // ---- camera / scroll ------------------------------------------------------------
+    springs.subdued.target = subdued ? 1 : 0;
+    const sub = springs.subdued.step(dt);
     const pS = state.scroll.smooth;
     const move = P.camera.movement;
     const intro = state.intro;
     const introE = 1 - Math.pow(1 - intro, 3);
     const cam = camera as THREE.PerspectiveCamera;
-    cam.position.set((ptr.x - 0.5) * 0.45 * move, (ptr.y - 0.5) * 0.3 * move + pS * -0.6 * move, CAM_Z + (1 - introE) * 3.2 - smooth(Math.min(pS * 2.2, 1)) * 1.6 * move);
-    cam.fov = FOV + (1 - introE) * 10 + pS * 8 * move;
+    cam.position.set((ptr.x - 0.5) * MOTION.camera.parallax * move, (ptr.y - 0.5) * 0.22 * move + pS * -0.45 * move, CAM_Z + (1 - introE) * 2.8 - smooth(Math.min(pS * 2.0, 1)) * 1.3 * move + sub * 1.8);
+    cam.fov = FOV + (1 - introE) * 8 + pS * 6 * move;
     cam.updateProjectionMatrix();
-    cam.lookAt(0, pS * -0.4 * move, 0);
+    cam.lookAt(0, pS * -0.3 * move, 0);
 
     const halfH = Math.tan((FOV * Math.PI) / 360) * CAM_Z;
     const halfW = halfH * aspect;
     const g = group.current!;
-    const wide = aspect > 1.15;
-    const sc = Math.min(1.12, Math.max(0.5, wide ? halfH / 2.25 * 0.95 : halfW / 1.8 * 0.92));
-    const away = smooth(Math.min(Math.max((pS - 0.06) * 3.2, 0), 1));
-    g.scale.setScalar(sc * (1 - away * 0.45));
-    g.position.set((wide ? halfW * 0.36 : 0) + away * halfW * (wide ? 0.42 : 0.2), (wide ? 0 : halfH * 0.3) + away * halfH * 0.5, -away * 3.2);
+    const wide = aspect > 1.12;
+    const sc = Math.min(0.92, Math.max(0.46, wide ? (halfH / 2.25) * 0.85 : (halfW / 1.8) * 0.82));
+    const away = Math.max(sub * 0.85, smooth(Math.min(Math.max((pS - 0.04) * 1.9, 0), 1)));
+    g.scale.setScalar(sc * (1 - away * 0.24));
+    // Keep MK centered in its right-side scene zone on desktop while receding subtly in Z so the full 360-degree Y-axis spin remains framed
+    g.position.set(
+      (wide ? halfW * 0.44 : 0) + (wide ? away * halfW * 0.08 : 0),
+      wide ? away * halfH * 0.06 : halfH * 0.44 + away * halfH * 0.14,
+      -away * 2.1,
+    );
 
-    springs.ry.target = (ptr.x - 0.5) * 0.9 * move + pS * Math.PI * 1.2 + Math.sin(t * 0.2) * 0.08;
-    springs.rx.target = -(ptr.y - 0.5) * 0.5 * move + Math.cos(t * 0.17) * 0.05;
+    const rotPhase = (t * Math.PI * 2) / MOTION.ambient.rotationPeriodSec;
+    const scrollSpinY = pS * Math.PI * 2 * MOTION.monogram.scrollFullTurns;
+    springs.ry.target = scrollSpinY + (ptr.x - 0.5) * 0.48 * move + Math.sin(rotPhase) * 0.08;
+    springs.rx.target = -(ptr.y - 0.5) * 0.30 * move + Math.cos(rotPhase * 0.85) * 0.05;
     g.rotation.set(springs.rx.step(dt), springs.ry.step(dt), 0);
-    springs.force.target = ptr.seen ? Math.min(ptr.speed / 1.2, 1) * 0.8 + 0.2 : 0;
+    springs.force.target = ptr.seen ? Math.min(ptr.speed / 1.4, 1) * 0.68 + 0.16 : 0;
     const force = springs.force.step(dt);
 
     // pointer on z=0 plane -> object space
@@ -190,43 +213,54 @@ export default function Scene({ onFail }: { onFail: (why: string) => void }) {
 
     // ---- uniforms -------------------------------------------------------------------
     const form = state.form;
-    const lightAngle = t * 0.1 + pS * 2.4;
+    const lightAngle = t * 0.06 + pS * 1.4;
     const accent = bgMat.uniforms.uAccent.value as THREE.Color;
-    accent.setRGB(0.0 + pS * 0.25, 0.75 - pS * 0.35, 1.0).multiplyScalar(1);
+    accent.setRGB(0.0 + pS * 0.22, 0.75 - pS * 0.3, 1.0).multiplyScalar(1 - sub * 0.28);
     const dye = s.dye.read.texture;
     const projX = 0.5 + (g.position.x / halfW) * 0.5, projY = 0.5 + (g.position.y / halfH) * 0.5;
+    const lightPower = P.look.lighting * (1 - sub * 0.38);
 
     const bu = bgMat.uniforms;
     bu.uDye.value = dye; bu.uVel.value = s.velocity.read.texture;
     bu.uRes.value.set(size.width, size.height); bu.uDyeTexel.value.set(1 / s.dye.w, 1 / s.dye.h);
-    bu.uTime.value = t; bu.uBloom.value = P.look.bloom; bu.uRefr.value = P.look.refraction; bu.uRefl.value = P.look.reflection;
-    bu.uScroll.value = pS; bu.uMono.value.set(projX, projY); bu.uLightAngle.value = lightAngle; bu.uLightPower.value = P.look.lighting;
+    bu.uTime.value = t; bu.uBloom.value = P.look.bloom * (1 - sub * 0.25); bu.uRefr.value = P.look.refraction; bu.uRefl.value = P.look.reflection;
+    bu.uScroll.value = pS; bu.uMono.value.set(projX, projY); bu.uLightAngle.value = lightAngle; bu.uLightPower.value = lightPower;
 
     const mu = monoMat.uniforms;
-    mu.uTime.value = t * P.animation.duration ** -1; mu.uForm.value = form; mu.uDeform.value = P.geometry.deformation; mu.uScroll.value = pS;
+    mu.uTime.value = t / Math.max(0.25, P.animation.duration); mu.uForm.value = form; mu.uDeform.value = P.geometry.deformation; mu.uScroll.value = pS;
     (mu.uPointer.value as THREE.Vector3).set(springs.px.step(dt), springs.py.step(dt), 0);
     mu.uPointerForce.value = force;
     (mu.uClick.value as THREE.Vector3).set((clickPos.current.x * 2 - 1) * halfW / g.scale.x - g.position.x / g.scale.x, (clickPos.current.y * 2 - 1) * halfH / g.scale.x - g.position.y / g.scale.x, clickAge.current > 6 ? -1 : clickAge.current);
     mu.uRipple.value = P.fluid.rippleIntensity;
     mu.uDye.value = dye; mu.uRes.value.set(size.width * gl.getPixelRatio(), size.height * gl.getPixelRatio());
-    mu.uRefl.value = P.look.reflection; mu.uRefr.value = P.look.refraction; mu.uBloom.value = P.look.bloom;
-    mu.uLightAngle.value = lightAngle; mu.uLightPower.value = P.look.lighting; (mu.uAccent.value as THREE.Color).copy(accent);
+    mu.uRefl.value = P.look.reflection * (1 - sub * 0.3); mu.uRefr.value = P.look.refraction; mu.uBloom.value = P.look.bloom * (1 - sub * 0.35);
+    mu.uLightAngle.value = lightAngle; mu.uLightPower.value = lightPower; (mu.uAccent.value as THREE.Color).copy(accent);
 
     // ---- adaptive quality ------------------------------------------------------------
     const want = Math.min(window.devicePixelRatio, tierRef.current.dpr) * P.render.resolutionScale;
     if (Math.abs(gl.getPixelRatio() - want) > 0.01) setDpr(want);
     s.resize(tierRef.current.sim, tierRef.current.dye, aspect);
     if (!state.reduced) qc.current?.push(dt * 1000);
-    if (typeof window !== "undefined") window.__MZ__ = { fps: state.fps, frameMs: state.frameMs, tier: state.tier, dpr: gl.getPixelRatio(), form, drawCalls: gl.info.render.calls, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, simRes: [s.velocity.w, s.velocity.h], dyeRes: [s.dye.w, s.dye.h] };
+    if (typeof window !== "undefined") window.__MZ__ = { fps: state.fps, frameMs: state.frameMs, tier: state.tier, dpr: gl.getPixelRatio(), form, rotationY: g.rotation.y, scrollSmooth: pS, drawCalls: gl.info.render.calls, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, simRes: [s.velocity.w, s.velocity.h], dyeRes: [s.dye.w, s.dye.h] };
   });
 
-  // entrance: liquid pours into the monogram
+  // entrance: liquid pours into the monogram once per session (skippable)
   useEffect(() => {
     if (state.reduced) return;
-    const d = params.animation.duration;
-    const tl = gsap.timeline();
-    tl.to(state, { intro: 1, duration: 3.4 * d, ease: "expo.out" }, 0.1)
-      .to(state, { form: 1, duration: 3.0 * d, ease: "power2.inOut" }, 0.5);
+    let alreadyPlayed = false;
+    try { alreadyPlayed = sessionStorage.getItem(MOTION.entrance.sessionKey) === "1"; } catch {}
+    if (alreadyPlayed || state.intro >= 1) {
+      state.intro = 1;
+      state.form = 1;
+      return;
+    }
+    const tl = gsap.timeline({
+      onComplete: () => {
+        try { sessionStorage.setItem(MOTION.entrance.sessionKey, "1"); } catch {}
+      },
+    });
+    tl.to(state, { intro: 1, duration: motionDuration(MOTION.entrance.duration), ease: MOTION.entrance.ease }, MOTION.entrance.delay)
+      .to(state, { form: 1, duration: motionDuration(MOTION.entrance.duration * 0.92), ease: "power2.inOut" }, MOTION.entrance.delay + 0.25);
     return () => { tl.kill(); };
   }, []);
 

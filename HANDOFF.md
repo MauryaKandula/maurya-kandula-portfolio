@@ -1,0 +1,20 @@
+# MAURYA / ZERO — V6 Production Release Handoff
+
+**Date**: 2026-12-13  
+**GitHub Repository**: `https://github.com/MauryaKandula/maurya-kandula-portfolio`  
+**Production Target URL**: `https://mauryakandula.github.io/maurya-kandula-portfolio/`  
+**Local Server**: `http://localhost:3100`
+
+## V6 Completed Upgrades
+1. **Restored 360° 3D MK Scroll Rotation**: Centered liquid-metal `MK` sculpture (`Z = 0.78`) rotates progressively through `0 → 2π` around its central vertical Y-axis on downward scroll and reverses smoothly on upward scroll, with independent pointer tilt (`rotK: 36, rotC: 12`). Verified in Playwright: `rotTop=0.02 rad → rotMid=2.70 rad → rotBot=6.14 rad → rotRev=0.78 rad`.
+2. **Typography & Alignment Fixed**: `white-space: nowrap` per headline line/word and responsive clamps verified with zero mid-word wrapping across `390×844` mobile, `1440×900` desktop, and `2560×1080` ultrawide.
+3. **Expanded Archive & Signature More-to-Come**: Multi-filtering by 12 domains, technology, and completion status, plus interactive liquid-metal + assembling particle `MoreToCome` stage (`THE NEXT BUILD IS ALREADY TAKING SHAPE.` / `MORE PROJECTS IN DEVELOPMENT.`) on `/` and `/projects`.
+4. **15-Category Interactive Technical Skills Network**: Connects verified technologies to shipped repositories and explicitly separates *Currently Learning* areas (zero invented skill percentages).
+5. **Recruitment & Hiring Centre (`/hire`) & Ask Maurya Guide**: Two-click recruiter evaluation hub, selectable 1-page ATS PDF (`/resume.pdf` + `/resume`), and zero-API-key automated local portfolio guide (`AskMaurya.tsx`).
+6. **Production Polish & CI/CD**: `MK` SVG favicon, `1200×630` Open Graph image (`public/og-image.png`), SEO metadata, `sitemap.xml`, `robots.txt`, custom `not-found.tsx` & `error.tsx`, and `.github/workflows/deploy.yml` for GitHub Pages static export.
+
+## Verified Results
+- **rAF / BOM audit**: `0` stray `requestAnimationFrame` calls outside `src/engine/clock.ts`; `0` UTF-8 BOM files.
+- **Lint & Typecheck**: `npm run lint` (`0` errors, `0` warnings), `npm run typecheck` (`0` errors).
+- **Builds**: Standard `next build` (`21/21` static/SSG routes) AND GitHub Pages static export (`STATIC_EXPORT=true`, `out/` verified) both succeeded.
+- **Playwright E2E (`npm run test:e2e`)**: `12/12` passed (`36.7s`), `0` console/page errors; desktop WebGL measured `60.04 fps` (`16.66 ms`), tier `high`, `simRes [307, 192]`, `dyeRes [1229, 768]`.

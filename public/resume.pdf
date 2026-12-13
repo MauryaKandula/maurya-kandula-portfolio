@@ -1,0 +1,159 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 7623 >>
+stream
+0.04 0.07 0.13 rg
+BT /F2 17 Tf 1 0 0 1 44.0 750.0 Tm (KANDULA PAUL SAKETH MAURYA) Tj ET
+0.05 0.35 0.68 rg
+BT /F2 10 Tf 1 0 0 1 44.0 735.0 Tm (Software Engineering  |  Full-Stack Systems  |  Applied AI) Tj ET
+0.28 0.32 0.38 rg
+BT /F1 9 Tf 1 0 0 1 44.0 722.0 Tm (Visakhapatnam, India   |   mauryakpsofficial@gmail.com   |   github.com/MauryaKandula) Tj ET
+0.72 w 0.78 0.82 0.88 RG
+44 716.0 m 568 716.0 l S
+0.02 0.25 0.55 rg
+BT /F2 10 Tf 1 0 0 1 44.0 699.0 Tm (EDUCATION) Tj ET
+0.72 w 0.78 0.82 0.88 RG
+44 695.0 m 568 695.0 l S
+0.06 0.08 0.12 rg
+BT /F2 9.8 Tf 1 0 0 1 44.0 683.0 Tm (Andhra University, Visakhapatnam) Tj ET
+0.30 0.34 0.42 rg
+BT /F1 9 Tf 1 0 0 1 512.0 683.0 Tm (2023 - 2027) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 9.2 Tf 1 0 0 1 44.0 671.0 Tm (B.Tech in Computer Science and Engineering) Tj ET
+0.02 0.25 0.55 rg
+BT /F2 10 Tf 1 0 0 1 44.0 653.0 Tm (TECHNICAL SKILLS) Tj ET
+0.72 w 0.78 0.82 0.88 RG
+44 649.0 m 568 649.0 l S
+0.08 0.10 0.15 rg
+BT /F2 9 Tf 1 0 0 1 44.0 637.0 Tm (Languages:) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 139.0 637.0 Tm (TypeScript, Python, JavaScript, SQL, HTML5, CSS3, GLSL) Tj ET
+0.08 0.10 0.15 rg
+BT /F2 9 Tf 1 0 0 1 44.0 625.0 Tm (Web & Real-Time:) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 139.0 625.0 Tm (React 19, Next.js 16, Node.js 24, Express 4, Tailwind CSS, Vite, Colyseus WebSockets, Three.js / R3F) Tj ET
+0.08 0.10 0.15 rg
+BT /F2 9 Tf 1 0 0 1 44.0 613.0 Tm (Desktop & Storage:) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 139.0 613.0 Tm (PyQt6, Electron, SQLite \(WAL & node:sqlite\), Tkinter, Windows x64 Packaging, AudioWorklet) Tj ET
+0.08 0.10 0.15 rg
+BT /F2 9 Tf 1 0 0 1 44.0 601.0 Tm (Applied AI & ML:) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 139.0 601.0 Tm (TensorFlow / Keras, OpenCV YuNet, MediaPipe, scikit-learn, Grad-CAM, whisper.cpp, Ollama, Gemini Live API) Tj ET
+0.02 0.25 0.55 rg
+BT /F2 10 Tf 1 0 0 1 44.0 576.0 Tm (SELECTED ENGINEERING PROJECTS) Tj ET
+0.72 w 0.78 0.82 0.88 RG
+44 572.0 m 568 572.0 l S
+0.06 0.08 0.12 rg
+BT /F2 9.8 Tf 1 0 0 1 44.0 560.0 Tm (XERO - AI Voice & Desktop Companion \(Working Prototype\)) Tj ET
+0.32 0.36 0.44 rg
+BT /F1 8.5 Tf 1 0 0 1 299.6 560.0 Tm (React, TypeScript, Express, AudioWorklet, Gemini Live, Ollama) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 44.0 548.0 Tm (- Built a floating Dynamic Island UI and independent XERO Studio window with BroadcastChannel state sync and zero) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 53.0 537.0 Tm (background render cost when closed.) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 44.0 526.0 Tm (- Implemented 16kHz PCM AudioWorklet voice capture with barge-in streaming and 4-mode routing across Offline Core,) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 53.0 515.0 Tm (local Ollama/LM Studio, and server-side Gemini.) Tj ET
+0.06 0.08 0.12 rg
+BT /F2 9.8 Tf 1 0 0 1 44.0 501.0 Tm (CyberNotes v2.1.0 - Hardware-Accelerated Sticky Notes \(Released\)) Tj ET
+0.32 0.36 0.44 rg
+BT /F1 8.5 Tf 1 0 0 1 383.2 501.0 Tm (Python, PyQt6, SQLite WAL, Windows x64 EXE) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 44.0 489.0 Tm (- Engineered frameless Windows sticky notes using native startSystemMove/8-edge compositor hooks, gliding caret,) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 53.0 478.0 Tm (freehand ink canvas, live tag/URL highlighting, and SQLite WAL recovery.) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 44.0 467.0 Tm (- Packaged standalone Windows x64 executable and Setup.bat installer under GitHub Release v2.1.0.) Tj ET
+0.06 0.08 0.12 rg
+BT /F2 9.8 Tf 1 0 0 1 44.0 453.0 Tm (ToolForge - Five-Module Developer Workflow Platform \(Development Preview\)) Tj ET
+0.32 0.36 0.44 rg
+BT /F1 8.5 Tf 1 0 0 1 290.8 453.0 Tm (React 19, TypeScript, Express 4, Node.js 24 node:sqlite, Vitest) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 44.0 441.0 Tm (- Built five integrated modules \(RepoLens, InterviewLab, PlacementForge, PortfolioDeploy, FreelanceOS\) with per-tool) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 53.0 430.0 Tm (Vitest test suites and SQLite persistence.) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 44.0 419.0 Tm (- Implemented server-side Razorpay order/signature verification architecture \(merchant checkout inactive in preview\).) Tj ET
+0.06 0.08 0.12 rg
+BT /F2 9.8 Tf 1 0 0 1 44.0 405.0 Tm (RYFT.io - Real-Time Multiplayer Space Arena \(Working Prototype\)) Tj ET
+0.32 0.36 0.44 rg
+BT /F1 8.5 Tf 1 0 0 1 312.8 405.0 Tm (React, TypeScript, Node.js, Colyseus WebSockets, Capacitor) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 44.0 393.0 Tm (- Implemented server-authoritative Colyseus game rooms \(FleetIoRoom\), three playable factions, hangar loadouts,) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 53.0 382.0 Tm (procedural vector ships, and synthesized Web Audio.) Tj ET
+0.06 0.08 0.12 rg
+BT /F2 9.8 Tf 1 0 0 1 44.0 368.0 Tm (Angel X v1.0.0 - Transparent Desktop AI HUD \(Released\)) Tj ET
+0.32 0.36 0.44 rg
+BT /F1 8.5 Tf 1 0 0 1 374.4 368.0 Tm (Electron, Node.js, AudioWorklet, whisper.cpp) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 44.0 356.0 Tm (- Built a 75px compact Windows/Linux desktop HUD supporting multi-provider BYOK routing and local whisper.cpp) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 53.0 345.0 Tm (transcription for personal productivity and accessibility.) Tj ET
+0.06 0.08 0.12 rg
+BT /F2 9.8 Tf 1 0 0 1 44.0 331.0 Tm (Handwritten Digit Recognition & Wholesale Customer Segmentation \(Academic ML\)) Tj ET
+0.32 0.36 0.44 rg
+BT /F1 8.5 Tf 1 0 0 1 409.6 331.0 Tm (Python, scikit-learn, PCA, Streamlit) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 44.0 319.0 Tm (- Benchmarked 5 classifier families on UCI Optical Digits \(5-fold CV\); selected Calibrated RBF SVM achieved 97.11%) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 53.0 308.0 Tm (accuracy and 97.10% Macro F1 on the untouched 1,797-sample writer-separated test set.) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 44.0 297.0 Tm (- Evaluated K-Means vs. GMM \(k=2..8\) on 440 UCI wholesale accounts with log1p scaling, 5-seed ARI stability \(1.0000\),) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 53.0 286.0 Tm (and PCA visualization \(best silhouette 0.2903\).) Tj ET
+0.06 0.08 0.12 rg
+BT /F2 9.8 Tf 1 0 0 1 44.0 272.0 Tm (DeepGuard & Drive Safe AI \(Experimental Computer Vision Research\)) Tj ET
+0.32 0.36 0.44 rg
+BT /F1 8.5 Tf 1 0 0 1 273.2 272.0 Tm (TensorFlow, EfficientNetB0, OpenCV YuNet, MediaPipe, Flask-SocketIO) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 44.0 260.0 Tm (- DeepGuard: Local YuNet + EfficientNetB0 + Grad-CAM pipeline achieving 70% accuracy on detected face crops in a) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 53.0 249.0 Tm (50-portrait Kaggle pilot \(21 pytest checks\).) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 44.0 238.0 Tm (- Drive Safe AI: Stationary MediaPipe EAR/MAR/yaw drowsiness monitor with 3.33 ms median smoke inference latency.) Tj ET
+0.06 0.08 0.12 rg
+BT /F2 9.8 Tf 1 0 0 1 44.0 224.0 Tm (ChocoTreat \(Deployed\) & DuplicateCleaner \(Released\)) Tj ET
+0.32 0.36 0.44 rg
+BT /F1 8.5 Tf 1 0 0 1 308.4 224.0 Tm (React, TypeScript, Motion, GitHub Pages  |  Python, SHA-256) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 44.0 212.0 Tm (- Deployed mobile-first artisan boutique with 6/12/24-piece custom gift box builder, pincode verification, and WhatsApp) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 53.0 201.0 Tm (inquiry checkout.) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 44.0 190.0 Tm (- Built zero-dependency Python/tkinter duplicate finder combining file-size pre-filtering with threaded SHA-256 content) Tj ET
+0.16 0.19 0.25 rg
+BT /F1 8.9 Tf 1 0 0 1 53.0 179.0 Tm (hashing.) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+8070
+%%EOF

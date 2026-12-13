@@ -2,7 +2,7 @@
 import { Canvas } from "@react-three/fiber";
 import Scene from "./Scene";
 
-export default function Experience({ onFail }: { onFail: (why: string) => void }) {
+export default function Experience({ onFail, subdued = false }: { onFail: (why: string) => void; subdued?: boolean }) {
   return (
     <Canvas
       className="mz-canvas"
@@ -14,7 +14,7 @@ export default function Experience({ onFail }: { onFail: (why: string) => void }
       aria-hidden="true"
       onCreated={({ gl }) => gl.setClearColor(0x020617, 1)}
     >
-      <Scene onFail={onFail} />
+      <Scene onFail={onFail} subdued={subdued} />
     </Canvas>
   );
 }

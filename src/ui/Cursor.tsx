@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { onTick } from "@/engine/clock";
+import { MOTION } from "@/engine/motionConfig";
 import { Spring } from "@/engine/spring";
 import { state } from "@/engine/state";
 
@@ -14,7 +15,9 @@ export default function Cursor() {
     const fine = window.matchMedia("(pointer: fine)").matches;
     if (!fine) return;
     document.documentElement.classList.add("has-cursor");
-    const x = new Spring(0, 0, 260, 24), y = new Spring(0, 0, 260, 24), s = new Spring(1, 1, 220, 20);
+    const x = new Spring(0, 0, MOTION.cursor.k, MOTION.cursor.c);
+    const y = new Spring(0, 0, MOTION.cursor.k, MOTION.cursor.c);
+    const s = new Spring(1, 1, MOTION.cursor.scaleK, MOTION.cursor.scaleC);
     let text = "";
     const over = (e: PointerEvent) => {
       const t = (e.target as HTMLElement)?.closest?.("[data-cursor]") as HTMLElement | null;
