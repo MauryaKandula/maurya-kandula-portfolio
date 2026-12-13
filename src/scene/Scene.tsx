@@ -237,7 +237,8 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     mu.uLightAngle.value = lightAngle; mu.uLightPower.value = lightPower; (mu.uAccent.value as THREE.Color).copy(accent);
 
     // ---- adaptive quality ------------------------------------------------------------
-    const want = Math.min(window.devicePixelRatio, tierRef.current.dpr) * P.render.resolutionScale;
+    const baseDpr = tierRef.current.name === "high" ? Math.max(window.devicePixelRatio, 1.5) : window.devicePixelRatio;
+    const want = Math.min(baseDpr, tierRef.current.dpr) * P.render.resolutionScale;
     if (Math.abs(gl.getPixelRatio() - want) > 0.01) setDpr(want);
     s.resize(tierRef.current.sim, tierRef.current.dye, aspect);
     if (!state.reduced) qc.current?.push(dt * 1000);

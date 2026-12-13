@@ -21,7 +21,7 @@ export const defaults = {
     refraction: 0.72,
     bloom: 0.38,
   },
-  geometry: { deformation: 0.78 },
+  geometry: { deformation: 0.65 },
   camera: { movement: 0.85 },
   animation: { duration: 1 },
   render: { resolutionScale: 1 },

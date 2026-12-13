@@ -119,7 +119,7 @@ void main(){
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-/** Liquid-metal MK monogram: dense strokes deformed on the GPU, with analytically re-derived normals. */
+/** Liquid-titanium MK: smooth beveled mesh; analytic surface-gradient normals keep bevels crisp while faces ripple. */
 export const monoVert = /* glsl */ `
 uniform float uTime; uniform float uForm; uniform float uDeform; uniform float uScroll;
 uniform vec3 uPointer; uniform float uPointerForce; uniform vec3 uClick; uniform float uRipple;
@@ -127,53 +127,45 @@ varying vec3 vWorldPos; varying vec3 vNormalW; varying float vDisp; varying floa
 ${noiseGLSL}
 float easeOut(float x){ return 1.0 - pow(1.0 - clamp(x,0.0,1.0), 3.0); }
 
-vec3 deform(vec3 p, vec3 n, out float disp){
-  // liquid -> monogram formation, staggered left-to-right so metal "pours" into the letterforms
+vec3 basePos(vec3 p, vec3 n, out float t){
   float stagger = (p.x * 0.5 + 0.5) * 0.35 + snoise(p * 0.8) * 0.08;
-  float t = easeOut(uForm * 1.45 - stagger);
+  t = easeOut(uForm * 1.45 - stagger);
   vec3 blob = normalize(p + vec3(1e-3)) * 1.25;
-  blob += n * snoise(p * 1.4 + vec3(0.0, uTime * 0.18, 0.0)) * 0.11;
+  blob += n * snoise(p * 1.4 + vec3(0.0, uTime * 0.18, 0.0)) * 0.08;
   vec3 q = mix(blob, p, t);
+  float tw = uScroll * 0.08 * p.y;
+  float cs = cos(tw), sn = sin(tw);
+  q.xz = mat2(cs, -sn, sn, cs) * q.xz;
+  return q;
+}
 
-  // procedural surface motion: slow 8-15s organic swells + subtle micro ripples
+float dispField(vec3 p, vec3 n0, float t){
+  float faceMask = mix(0.35, 1.0, abs(n0.z));
   float nz = snoise(p * 1.25 + vec3(0.0, 0.0, uTime * 0.09));
   float nz2 = snoise(p * 2.8 - vec3(uTime * 0.14, 0.0, 0.0));
-  float d = (nz * 0.042 + nz2 * 0.011) * uDeform * (1.0 + (1.0 - t) * 0.75);
-
-  // pointer: metal swells toward the cursor
+  float d = (nz * 0.014 + nz2 * 0.0035) * uDeform * faceMask * (1.0 + (1.0 - t) * 0.5);
   vec2 dp = p.xy - uPointer.xy;
-  float pd = exp(-dot(dp, dp) * 1.9);
-  d += pd * uPointerForce * 0.2 * (0.65 + 0.35 * snoise(p * 2.0 + uTime));
-
-  // click: expanding ripple front travelling across the surface
+  d += exp(-dot(dp, dp) * 1.9) * uPointerForce * 0.075 * (0.65 + 0.35 * snoise(p * 2.0 + uTime));
   float r = length(p.xy - uClick.xy);
   float front = uClick.z * 2.6;
   float w = sin((r - front) * 10.0) * exp(-pow((r - front) * 2.4, 2.0)) * exp(-uClick.z * 1.1);
-  d += w * 0.14 * uRipple * step(0.0, uClick.z);
-
-  // scroll: subtle organic sway while preserving true 3D letterform proportions during 360-degree Y rotation
-  float tw = uScroll * 0.16 * p.y;
-  float cs = cos(tw), sn = sin(tw);
-  q.xz = mat2(cs, -sn, sn, cs) * q.xz;
-  q.x += sin(p.y * 2.0 + uScroll * 3.14) * uScroll * 0.04;
-
-  disp = d;
-  vForm = t;
-  return q + n * d;
+  d += w * 0.065 * uRipple * step(0.0, uClick.z);
+  return d;
 }
 
 void main(){
   vec3 n0 = normalize(normal);
   vec3 tg = normalize(cross(n0, abs(n0.y) < 0.99 ? vec3(0.0,1.0,0.0) : vec3(1.0,0.0,0.0)));
   vec3 bt = cross(n0, tg);
-  float d0, d1, d2;
-  vec3 P0 = deform(position, n0, d0);
-  vec3 P1 = deform(position + tg * 0.032, n0, d1);
-  vec3 P2 = deform(position + bt * 0.032, n0, d2);
-  vec3 nn = normalize(cross(P1 - P0, P2 - P0));
-  if (dot(nn, n0) < 0.0) nn = -nn;
-  vDisp = d0;
-  vec4 wp = modelMatrix * vec4(P0, 1.0);
+  float eps = 0.028;
+  float t;
+  vec3 P = basePos(position, n0, t);
+  float d0 = dispField(position, n0, t);
+  float d1 = dispField(position + tg * eps, n0, t);
+  float d2 = dispField(position + bt * eps, n0, t);
+  vec3 nn = normalize(n0 - (tg * (d1 - d0) + bt * (d2 - d0)) / eps);
+  vDisp = d0; vForm = t;
+  vec4 wp = modelMatrix * vec4(P + n0 * d0, 1.0);
   vWorldPos = wp.xyz;
   vNormalW = normalize(mat3(modelMatrix) * nn);
   gl_Position = projectionMatrix * viewMatrix * wp;
@@ -186,29 +178,27 @@ ${envGLSL}
 void main(){
   vec3 N = normalize(vNormalW);
   if (!gl_FrontFacing) N = -N;
+  float aa = clamp(length(fwidth(N)) * 1.5, 0.0, 0.35);
   vec3 V = normalize(cameraPosition - vWorldPos);
   float ndv = clamp(dot(N, V), 0.0, 1.0);
   vec3 R = reflect(-V, N);
 
-  // chrome: high base reflectance, blue-biased; blurred by a second lookup for soft anisotropic streaks
-  vec3 env = studioEnv(R) * 0.7 + studioEnv(normalize(R + vec3(0.0, 0.18, 0.0))) * 0.3;
-  float F = 0.62 + 0.38 * pow(1.0 - ndv, 4.0);
-  vec3 metal = (env * 1.9 + vec3(0.02,0.05,0.12)) * F * vec3(0.86, 0.93, 1.0) * uRefl;
+  vec3 baseTint = vec3(0.03, 0.07, 0.16);
+  vec3 satin = studioEnv(normalize(R + vec3(0.0, 0.22, 0.0)));
+  vec3 clear = studioEnv(R);
+  float F = 0.54 + 0.46 * pow(1.0 - ndv, 4.2);
+  vec3 metal = baseTint + (satin * 0.55 + clear * 1.25 * (1.0 - aa)) * F * vec3(0.78, 0.88, 1.0) * uRefl;
 
-  // controlled refraction: sample the live fluid field through the surface normal
   vec2 suv = gl_FragCoord.xy / uRes;
-  vec3 seen = texture2D(uDye, suv + N.xy * 0.05 * uRefr).rgb;
-  float thick = pow(1.0 - ndv, 1.5);
-  metal += seen * vec3(0.5, 0.9, 1.4) * 0.9 * thick * uRefr;
+  vec3 seen = texture2D(uDye, suv + N.xy * 0.04 * uRefr).rgb;
+  metal += seen * vec3(0.5, 0.9, 1.4) * 0.45 * pow(1.0 - ndv, 1.5) * uRefr;
 
-  // thin-film iridescence, restricted to the blue-cyan-violet band
   vec3 irid = 0.5 + 0.5 * cos(6.2831 * (vec3(0.55, 0.65, 0.8) + ndv * 0.9 + vDisp * 2.0));
-  metal += irid * vec3(0.05, 0.12, 0.2) * (1.0 - ndv) * 1.6;
+  metal += irid * vec3(0.05, 0.12, 0.2) * (1.0 - ndv) * 0.55;
 
-  // rim light + formation glow while liquid is still pouring in
-  metal += vec3(0.1, 0.8, 1.0) * pow(1.0 - ndv, 3.0) * 0.55;
+  metal += vec3(0.16, 0.78, 1.0) * pow(1.0 - ndv, 3.6) * 0.36 * (1.0 - aa * 0.5);
   metal += vec3(0.1, 0.5, 1.0) * (1.0 - vForm) * 0.25;
-  metal += vec3(0.0, 0.4, 1.0) * uBloom * 0.04 * pow(1.0 - ndv, 2.0);
+  metal += vec3(0.0, 0.4, 1.0) * uBloom * 0.03 * pow(1.0 - ndv, 2.0);
 
   metal = metal / (1.0 + metal * 0.35);
   gl_FragColor = vec4(metal, 1.0);
