@@ -1,0 +1,243 @@
+/* eslint-disable react-hooks/immutability -- this file is an imperative GPU render loop; uniforms/springs/camera are mutated per frame by design. */
+"use client";
+import { useEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { useFrame, useThree } from "@react-three/fiber";
+import gsap from "gsap";
+import { FluidSim, supportsFluid } from "@/engine/FluidSim";
+import { buildMonogramGeometry } from "@/engine/monogramGeometry";
+import { compositeFrag, compositeVert, monoFrag, monoVert } from "@/engine/shaders/display";
+import { onTick, clock } from "@/engine/clock";
+import { params } from "@/engine/params";
+import { state } from "@/engine/state";
+import { QualityController, TIERS, initialTier, type Tier } from "@/engine/quality";
+import { Spring } from "@/engine/spring";
+
+const FOV = 34;
+const CAM_Z = 7.5;
+const BLUE: [number, number, number] = [0.0, 0.34, 1.0];
+const CYAN: [number, number, number] = [0.0, 0.85, 1.0];
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+const smooth = (x: number) => x * x * (3 - 2 * x);
+
+declare global { interface Window { __MZ__?: Record<string, unknown> } }
+
+export default function Scene({ onFail }: { onFail: (why: string) => void }) {
+  const gl = useThree((r) => r.gl);
+  const advance = useThree((r) => r.advance);
+  const setDpr = useThree((r) => r.setDpr);
+  const sim = useRef<FluidSim | null>(null);
+  const qc = useRef<QualityController | null>(null);
+  const tierRef = useRef<Tier>(TIERS.high);
+  const group = useRef<THREE.Group>(null);
+  const frozen = useRef(0);
+  const prevPtr = useRef({ x: 0.5, y: 0.5 });
+  const springs = useMemo(() => ({ rx: new Spring(0, 0, 70, 11), ry: new Spring(0, 0, 70, 11), px: new Spring(0, 0, 120, 16), py: new Spring(0, 0, 120, 16), force: new Spring(0, 0, 60, 9) }), []);
+  const clickAge = useRef(99);
+  const clickPos = useRef(new THREE.Vector2());
+  const burstDone = useRef(0);
+
+  const geometry = useMemo(() => buildMonogramGeometry(initialTier() === "high" ? 56 : 36), []);
+  const bgMat = useMemo(() => new THREE.ShaderMaterial({
+    vertexShader: compositeVert, fragmentShader: compositeFrag, depthTest: false, depthWrite: false,
+    uniforms: {
+      uDye: { value: null }, uVel: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uDyeTexel: { value: new THREE.Vector2(0.001, 0.001) },
+      uTime: { value: 0 }, uBloom: { value: 0.6 }, uRefr: { value: 1 }, uRefl: { value: 1 }, uScroll: { value: 0 }, uMono: { value: new THREE.Vector2(0.7, 0.5) },
+      uLightAngle: { value: 0 }, uLightPower: { value: 1 }, uAccent: { value: new THREE.Color(0.0, 0.75, 1.0) },
+    },
+  }), []);
+  const monoMat = useMemo(() => new THREE.ShaderMaterial({
+    vertexShader: monoVert, fragmentShader: monoFrag,
+    uniforms: {
+      uTime: { value: 0 }, uForm: { value: 0 }, uDeform: { value: 1 }, uScroll: { value: 0 },
+      uPointer: { value: new THREE.Vector3() }, uPointerForce: { value: 0 }, uClick: { value: new THREE.Vector3(0, 0, -1) }, uRipple: { value: 1 },
+      uDye: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uRefl: { value: 1 }, uRefr: { value: 1 }, uBloom: { value: 0.6 },
+      uLightAngle: { value: 0 }, uLightPower: { value: 1 }, uAccent: { value: new THREE.Color(0.0, 0.75, 1.0) },
+    },
+  }), []);
+  const bgGeo = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+    return g;
+  }, []);
+
+  // unified clock -> R3F (frameloop="never")
+  useEffect(() => onTick(() => advance(performance.now()), 100), [advance]);
+
+  // simulation lifecycle
+  useEffect(() => {
+    if (!supportsFluid(gl)) { onFail("Float framebuffers unavailable"); return; }
+    const name = state.reduced ? "low" : initialTier();
+    const tier = TIERS[name];
+    tierRef.current = tier; state.tier = name;
+    const aspect = window.innerWidth / window.innerHeight;
+    sim.current = new FluidSim(gl, tier.sim, tier.dye, aspect);
+    setDpr(Math.min(window.devicePixelRatio, tier.dpr));
+    qc.current = new QualityController(name, (t) => {
+      tierRef.current = t;
+      sim.current?.resize(t.sim, t.dye, window.innerWidth / window.innerHeight);
+      setDpr(Math.min(window.devicePixelRatio, t.dpr) * params.render.resolutionScale);
+    });
+    const onLost = (e: Event) => { e.preventDefault(); onFail("WebGL context lost"); };
+    gl.domElement.addEventListener("webglcontextlost", onLost);
+
+    if (state.reduced) {
+      // calm static composition: seed a few strokes, settle briefly, then freeze
+      const s = sim.current;
+      for (let i = 0; i < 7; i++) s.splat({ x: rand(0.2, 0.9), y: rand(0.2, 0.8), dx: rand(-300, 300), dy: rand(-300, 300), color: i % 2 ? BLUE : CYAN, radius: rand(0.1, 0.2) });
+      for (let i = 0; i < 90; i++) s.step(1 / 60, 1, 8);
+      frozen.current = 6; // render a handful of frames, then stop
+      state.form = 1; state.intro = 1;
+    }
+    return () => {
+      gl.domElement.removeEventListener("webglcontextlost", onLost);
+      sim.current?.dispose(); sim.current = null;
+      geometry.dispose(); bgMat.dispose(); monoMat.dispose(); bgGeo.dispose();
+    };
+  }, [gl, setDpr, onFail, geometry, bgMat, monoMat, bgGeo]);
+
+  useFrame(({ camera, size }) => {
+    const s = sim.current;
+    if (!s) return;
+    const dt = clock.dt;
+    const t = clock.t;
+    const P = params;
+    const ptr = state.pointer;
+    const aspect = size.width / size.height;
+
+    if (state.reduced) {
+      if (frozen.current <= 0) { gl.setRenderTarget(null); return; }
+      frozen.current--;
+    }
+
+    // ---- input -> fluid ------------------------------------------------------------
+    const dx = ptr.x - prevPtr.current.x, dy = ptr.y - prevPtr.current.y;
+    prevPtr.current.x = ptr.x; prevPtr.current.y = ptr.y;
+    const sp = Math.hypot(dx * aspect, dy) / dt; // screen-heights / second
+    ptr.speed += (sp - ptr.speed) * Math.min(1, dt * 12);
+    if (ptr.seen && !state.reduced && (Math.abs(dx) + Math.abs(dy)) > 1e-5) {
+      const k = Math.min(ptr.speed / 1.6, 1);
+      const col = [BLUE[0] + (CYAN[0] - BLUE[0]) * k, BLUE[1] + (CYAN[1] - BLUE[1]) * k, BLUE[2] + (CYAN[2] - BLUE[2]) * k].map((c) => c * (0.05 + 0.2 * k) * P.fluid.pointerInfluence) as [number, number, number];
+      s.splat({ x: ptr.x, y: ptr.y, dx: dx * 5200 * P.fluid.pointerInfluence, dy: dy * 5200 * P.fluid.pointerInfluence, color: col, radius: P.fluid.splatRadius * (0.8 + k * 0.7) });
+    }
+    while (state.clicks.length) {
+      const c = state.clicks.shift()!;
+      const n = 16, I = P.fluid.rippleIntensity;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        s.splat({ x: c.x + Math.cos(a) * 0.012 / aspect * 2, y: c.y + Math.sin(a) * 0.012, dx: Math.cos(a) * 900 * I, dy: Math.sin(a) * 900 * I, color: i % 2 ? CYAN.map((v) => v * 0.35 * I) as [number, number, number] : BLUE.map((v) => v * 0.4 * I) as [number, number, number], radius: 0.07 });
+      }
+      s.splat({ x: c.x, y: c.y, dx: 0, dy: 0, color: [0.1 * I, 0.6 * I, 1.0 * I], radius: 0.12 });
+      clickAge.current = 0; clickPos.current.set(c.px, c.py);
+    }
+    clickAge.current += dt;
+
+    // intro burst + scroll "wind" between sections
+    if (state.intro > 0.02 && burstDone.current === 0 && !state.reduced) {
+      burstDone.current = 1;
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 26) * Math.PI * 2;
+        s.splat({ x: 0.68 + Math.cos(a) * 0.02, y: 0.5 + Math.sin(a) * 0.03, dx: Math.cos(a) * 1500, dy: Math.sin(a) * 1500, color: (i % 3 ? BLUE : CYAN).map((v) => v * 0.55) as [number, number, number], radius: 0.1 });
+      }
+    }
+    const sv = state.scroll.velocity;
+    if (!state.reduced && Math.abs(sv) > 0.25) {
+      for (let i = 0; i < 2; i++) s.splat({ x: rand(0.05, 0.95), y: rand(0.3, 0.7), dx: rand(-60, 60), dy: -Math.sign(sv) * Math.min(Math.abs(sv), 3) * 380, color: BLUE.map((v) => v * 0.28) as [number, number, number], radius: 0.13 });
+    }
+
+    // autonomous emitters riding the monogram's ends keep fluid and sculpture visually joined
+    if (!state.reduced) {
+      const ph = t * 0.35;
+      const mx = group.current ? 0.5 + (group.current.position.x / (Math.tan((FOV * Math.PI) / 360) * CAM_Z * aspect)) * 0.5 : 0.68;
+      for (let i = 0; i < 2; i++) {
+        const a = ph + i * Math.PI;
+        s.splat({ x: mx + Math.cos(a * 1.3) * 0.16 / aspect * 1.6, y: 0.5 + Math.sin(a) * 0.22, dx: Math.cos(a + 1.2) * 90 * P.fluid.ambient, dy: Math.sin(a + 1.2) * 90 * P.fluid.ambient, color: (i ? CYAN : BLUE).map((v) => v * 0.06 * P.fluid.ambient) as [number, number, number], radius: 0.09 });
+      }
+    }
+
+    s.step(dt, state.reduced ? 0 : 1, tierRef.current.pressureIter + Math.round((P.fluid.pressureIterations - 18) * 0.5));
+
+    // ---- camera / scroll ------------------------------------------------------------
+    const pS = state.scroll.smooth;
+    const move = P.camera.movement;
+    const intro = state.intro;
+    const introE = 1 - Math.pow(1 - intro, 3);
+    const cam = camera as THREE.PerspectiveCamera;
+    cam.position.set((ptr.x - 0.5) * 0.45 * move, (ptr.y - 0.5) * 0.3 * move + pS * -0.6 * move, CAM_Z + (1 - introE) * 3.2 - smooth(Math.min(pS * 2.2, 1)) * 1.6 * move);
+    cam.fov = FOV + (1 - introE) * 10 + pS * 8 * move;
+    cam.updateProjectionMatrix();
+    cam.lookAt(0, pS * -0.4 * move, 0);
+
+    const halfH = Math.tan((FOV * Math.PI) / 360) * CAM_Z;
+    const halfW = halfH * aspect;
+    const g = group.current!;
+    const wide = aspect > 1.15;
+    const sc = Math.min(1.12, Math.max(0.5, wide ? halfH / 2.25 * 0.95 : halfW / 1.8 * 0.92));
+    const away = smooth(Math.min(Math.max((pS - 0.06) * 3.2, 0), 1));
+    g.scale.setScalar(sc * (1 - away * 0.45));
+    g.position.set((wide ? halfW * 0.36 : 0) + away * halfW * (wide ? 0.42 : 0.2), (wide ? 0 : halfH * 0.3) + away * halfH * 0.5, -away * 3.2);
+
+    springs.ry.target = (ptr.x - 0.5) * 0.9 * move + pS * Math.PI * 1.2 + Math.sin(t * 0.2) * 0.08;
+    springs.rx.target = -(ptr.y - 0.5) * 0.5 * move + Math.cos(t * 0.17) * 0.05;
+    g.rotation.set(springs.rx.step(dt), springs.ry.step(dt), 0);
+    springs.force.target = ptr.seen ? Math.min(ptr.speed / 1.2, 1) * 0.8 + 0.2 : 0;
+    const force = springs.force.step(dt);
+
+    // pointer on z=0 plane -> object space
+    const wx = (ptr.x * 2 - 1) * halfW, wy = (ptr.y * 2 - 1) * halfH;
+    const lx = (wx - g.position.x) / g.scale.x, ly = (wy - g.position.y) / g.scale.x;
+    springs.px.target = lx; springs.py.target = ly;
+
+    // ---- uniforms -------------------------------------------------------------------
+    const form = state.form;
+    const lightAngle = t * 0.1 + pS * 2.4;
+    const accent = bgMat.uniforms.uAccent.value as THREE.Color;
+    accent.setRGB(0.0 + pS * 0.25, 0.75 - pS * 0.35, 1.0).multiplyScalar(1);
+    const dye = s.dye.read.texture;
+    const projX = 0.5 + (g.position.x / halfW) * 0.5, projY = 0.5 + (g.position.y / halfH) * 0.5;
+
+    const bu = bgMat.uniforms;
+    bu.uDye.value = dye; bu.uVel.value = s.velocity.read.texture;
+    bu.uRes.value.set(size.width, size.height); bu.uDyeTexel.value.set(1 / s.dye.w, 1 / s.dye.h);
+    bu.uTime.value = t; bu.uBloom.value = P.look.bloom; bu.uRefr.value = P.look.refraction; bu.uRefl.value = P.look.reflection;
+    bu.uScroll.value = pS; bu.uMono.value.set(projX, projY); bu.uLightAngle.value = lightAngle; bu.uLightPower.value = P.look.lighting;
+
+    const mu = monoMat.uniforms;
+    mu.uTime.value = t * P.animation.duration ** -1; mu.uForm.value = form; mu.uDeform.value = P.geometry.deformation; mu.uScroll.value = pS;
+    (mu.uPointer.value as THREE.Vector3).set(springs.px.step(dt), springs.py.step(dt), 0);
+    mu.uPointerForce.value = force;
+    (mu.uClick.value as THREE.Vector3).set((clickPos.current.x * 2 - 1) * halfW / g.scale.x - g.position.x / g.scale.x, (clickPos.current.y * 2 - 1) * halfH / g.scale.x - g.position.y / g.scale.x, clickAge.current > 6 ? -1 : clickAge.current);
+    mu.uRipple.value = P.fluid.rippleIntensity;
+    mu.uDye.value = dye; mu.uRes.value.set(size.width * gl.getPixelRatio(), size.height * gl.getPixelRatio());
+    mu.uRefl.value = P.look.reflection; mu.uRefr.value = P.look.refraction; mu.uBloom.value = P.look.bloom;
+    mu.uLightAngle.value = lightAngle; mu.uLightPower.value = P.look.lighting; (mu.uAccent.value as THREE.Color).copy(accent);
+
+    // ---- adaptive quality ------------------------------------------------------------
+    const want = Math.min(window.devicePixelRatio, tierRef.current.dpr) * P.render.resolutionScale;
+    if (Math.abs(gl.getPixelRatio() - want) > 0.01) setDpr(want);
+    s.resize(tierRef.current.sim, tierRef.current.dye, aspect);
+    if (!state.reduced) qc.current?.push(dt * 1000);
+    if (typeof window !== "undefined") window.__MZ__ = { fps: state.fps, frameMs: state.frameMs, tier: state.tier, dpr: gl.getPixelRatio(), form, drawCalls: gl.info.render.calls, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, simRes: [s.velocity.w, s.velocity.h], dyeRes: [s.dye.w, s.dye.h] };
+  });
+
+  // entrance: liquid pours into the monogram
+  useEffect(() => {
+    if (state.reduced) return;
+    const d = params.animation.duration;
+    const tl = gsap.timeline();
+    tl.to(state, { intro: 1, duration: 3.4 * d, ease: "expo.out" }, 0.1)
+      .to(state, { form: 1, duration: 3.0 * d, ease: "power2.inOut" }, 0.5);
+    return () => { tl.kill(); };
+  }, []);
+
+  return (
+    <>
+      <mesh geometry={bgGeo} material={bgMat} frustumCulled={false} renderOrder={-10} />
+      <group ref={group}>
+        <mesh geometry={geometry} material={monoMat} frustumCulled={false} />
+      </group>
+    </>
+  );
+}
+
+
