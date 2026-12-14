@@ -36,13 +36,20 @@ export default function Cursor() {
         html.classList.add("has-cursor");
         visible = true;
       }
-      el.classList.toggle("is-link", !!target.closest("a,button,summary,[role=button],.arch-svg g[transform]"));
+      const control = target.closest("a,button,summary,[role=button],.arch-svg g[transform]");
+      el.classList.toggle("is-link", !!control);
+      // Only the tail gravitates toward the control. The core stays at clientX/Y.
+      if (control) {
+        const r = control.getBoundingClientRect();
+        x += Math.max(-4, Math.min(4, (r.left + r.width / 2 - x) * 0.15));
+        y += Math.max(-4, Math.min(4, (r.top + r.height / 2 - y) * 0.15));
+      }
       el.classList.toggle("is-preview", !!target.closest(".pv-shell,.lab-card"));
       moving = true;
     };
     const press = (e: PointerEvent) => {
       move(e);
-      if (visible) { rx = x; ry = y; age = 0; }
+      if (visible) { rx = e.clientX; ry = e.clientY; age = 0; }
     };
     const off = onTick(dt => {
       if (!visible) return;

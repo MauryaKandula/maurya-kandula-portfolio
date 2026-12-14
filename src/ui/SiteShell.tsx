@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { identity } from "@/content";
+import { identity, chapters } from "@/data/projects";
 import { onTick } from "@/engine/clock";
 import { attachInput } from "@/engine/input";
 import { MOTION, motionDuration } from "@/engine/motionConfig";
@@ -62,6 +62,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!immersive || reduced || !routeWrap.current) return;
     ScrollTrigger.refresh();
+    if (routeWrap.current.querySelector("[data-diving]")) return;
     const tl = gsap.timeline();
     tl.fromTo(
       routeWrap.current,
@@ -174,6 +175,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       {menuOpen && (
         <nav id="mobile-nav-drawer" className="mobile-drawer" aria-label="Mobile Navigation">
           <Link href="/" onClick={() => setMenuOpen(false)}>Home</Link>
+          {isHome && <div className="mobile-chapters">
+            {chapters.map(([id, label]) => <a href={"#" + id} key={id} onClick={() => setMenuOpen(false)}>{label}</a>)}
+          </div>}
           {NAV_ITEMS.map((item) => (
             <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
               {item.label}

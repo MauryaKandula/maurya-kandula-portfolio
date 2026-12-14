@@ -1,12 +1,14 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { coreStrengths, identity, projects, milestones } from "@/content";
+import { coreStrengths, identity, projects, milestones, journeys } from "@/data/projects";
 import { MOTION, motionDuration } from "@/engine/motionConfig";
 import { withBase } from "@/lib/siteConfig";
-import { state } from "@/engine/state";
+import { Encounter, useDescent } from "./Descent";
+import Chapters from "./Chapters";
+import Frontier from "./Frontier";
 import GitHubFeed from "./GitHubFeed";
 import MagneticLink from "./MagneticLink";
 import { usePortfolioMode } from "./ModeContext";
@@ -26,42 +28,21 @@ export default function HomeView() {
   const { immersive, reduced } = usePortfolioMode();
   const root = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const intro = useRef<gsap.core.Timeline | null>(null);
-  const [introPlaying, setIntroPlaying] = useState(false);
+  useDescent(root, immersive && !reduced);
 
   useTextDistortion(title, immersive && !reduced);
 
   useEffect(() => {
     if (!immersive || reduced) return;
-    let done = false;
-    try {
-      done = sessionStorage.getItem(MOTION.entrance.sessionKey) === "1";
-    } catch {
-      done = false;
-    }
-
     gsap.registerPlugin(ScrollTrigger);
     const ctx = gsap.context(() => {
-      if (!done) {
-        setIntroPlaying(true);
-        const tl = gsap.timeline({
-          delay: MOTION.entrance.delay,
-          onComplete: () => {
-            setIntroPlaying(false);
-            try {
-              sessionStorage.setItem(MOTION.entrance.sessionKey, "1");
-            } catch {}
-          },
+      if (window.innerWidth > 960) {
+        gsap.utils.toArray<HTMLElement>(".exhibit-card:not(.is-paired) .exhibit-preview").forEach(el => {
+          const shift = el.closest(".is-flipped") ? -16 : 16;
+          gsap.fromTo(el, { x: shift, y: 14 }, { x: -shift, y: -14, ease: "none",
+            scrollTrigger: { trigger: el.parentElement, start: "top bottom", end: "bottom top", scrub: MOTION.routeTransition.duration } });
         });
-        intro.current = tl;
-        tl.from(".name", { opacity: 0, letterSpacing: "0.42em", duration: motionDuration(1.3), ease: MOTION.heroTypography.ease }, 0.25)
-          .from(".tl", { y: 28, clipPath: "inset(0 0 100% 0)", clearProps: "clipPath,transform,opacity", opacity: 0, duration: motionDuration(MOTION.heroTypography.duration), ease: MOTION.heroTypography.ease, stagger: MOTION.heroTypography.stagger }, 0.45)
-          .from(".roles", { opacity: 0, y: 16, duration: motionDuration(0.95), ease: "power3.out" }, 0.95)
-          .from(".hero-intro", { opacity: 0, y: 16, duration: motionDuration(0.95), ease: "power3.out" }, 1.08)
-          .from(".hero-cta .btn", { opacity: 0, y: 20, duration: motionDuration(0.85), ease: "power3.out", stagger: 0.08 }, 1.2)
-          .from(".hint", { opacity: 0, duration: motionDuration(0.8) }, 1.5);
       }
-
       gsap.utils.toArray<HTMLElement>(".reveal").forEach((el) => {
         gsap.from(el, {
           x: el.matches(".exhibit-card") && window.innerWidth > 960 ? (el.matches(".is-flipped") ? -1 : 1) * MOTION.projectReveal.x : 0,
@@ -80,23 +61,18 @@ export default function HomeView() {
     };
   }, [immersive, reduced]);
 
-  const handleSkipIntro = () => {
-    gsap.killTweensOf(state, "intro,form");
-    state.intro = state.form = 1;
-    intro.current?.progress(1);
-    setIntroPlaying(false);
-  };
-
   const featured = projects.filter((p) => p.featured);
   const resumeHref = withBase(identity.resumePdf);
 
   return (
     <main ref={root} className="home-main">
+      <Chapters />
       {/* HERO */}
-      <section className="hero" aria-labelledby="hero-title">
+      <section id="surface" className="hero" aria-labelledby="hero-title">
+        <Encounter />
         <div className="hero-inner">
           <div className="hero-content">
-            <h1 id="hero-title" ref={title}>
+            <h1 tabIndex={-1} id="hero-title" ref={title}>
               <span className="name">{identity.name}</span>
               <span className="tagline" aria-label={identity.tagline.join(" ")}>
                 {identity.tagline.map((w) => (
@@ -118,11 +94,6 @@ export default function HomeView() {
             {immersive && (
               <div className="hero-subbar">
                 <p className="hint" aria-hidden="true">Move or tap to stir the fluid · Scroll to rotate MK</p>
-                {introPlaying && !reduced && (
-                  <button type="button" className="skip-intro-btn" onClick={handleSkipIntro}>
-                    Skip intro
-                  </button>
-                )}
               </div>
             )}
           </div>
@@ -130,9 +101,15 @@ export default function HomeView() {
       </section>
 
       {/* CORE STRENGTHS */}
-      <section className="block strengths-band" aria-labelledby="strengths-h">
-        <p className="eyebrow reveal">00 — Engineering Focus</p>
-        <h2 id="strengths-h" className="reveal">Built from first principles across stack, desktop, and AI.</h2>
+      <section id="current" className="block strengths-band" aria-labelledby="strengths-h">
+        <div className="reveal">
+          <p className="eyebrow">01 / Current · Engineering Focus</p>
+          <h2 id="strengths-h">From desktop tools to real-time AI.</h2>
+          <p className="lede">I care about the moments when a connection drops, a file changes or a model gets it wrong. That’s where I start designing the fallback.</p>
+          <nav className="journeys" aria-label="Choose a path">
+            {journeys.map(([name, href]) => <Link key={name} href={href}>{name} ↗</Link>)}
+          </nav>
+        </div>
         <div className="strengths-grid">
           {coreStrengths.map((s) => (
             <Link key={s.title} href={s.anchor} className="strength-card reveal" data-cursor="Inspect">
@@ -147,8 +124,8 @@ export default function HomeView() {
       <section id="work" className="block" aria-labelledby="work-h">
         <div className="section-head-row reveal">
           <div>
-            <p className="eyebrow">01 — Selected Work</p>
-            <h2 id="work-h">Verified engineering projects.</h2>
+            <p className="eyebrow">02 / Descent · Selected Work</p>
+            <h2 id="work-h">Selected engineering work.</h2>
           </div>
           <MagneticLink href="/projects" cursor="All">Browse All {projects.length} Projects →</MagneticLink>
         </div>
@@ -167,6 +144,7 @@ export default function HomeView() {
                 <p className="exhibit-summary">{p.summary}</p>
                 {p.metricsSummary && <p className="exhibit-metric mono">{p.metricsSummary}</p>}
                 <p className="exhibit-limit">{p.limitationNote}</p>
+                {p.slug === "angel-x" && <p className="exhibit-limit">Productivity use only. Ask everyone involved before capturing audio or transcripts.</p>}
                 <div className="stack-row">
                   {p.stack.map((tech) => (
                     <span key={tech} className="stack-chip">{tech}</span>
@@ -196,6 +174,7 @@ export default function HomeView() {
                 </div>
               </div>
               <div className="exhibit-preview">
+                <div className="instrument"><span>Interactive preview</span><span>{p.name} / {String(idx + 1).padStart(2, "0")}</span></div>
                 <ProjectPreview kind={p.previewKind} />
               </div>
             </article>
@@ -210,7 +189,7 @@ export default function HomeView() {
 
       {/* INTERACTIVE TECHNICAL SKILLS NETWORK */}
       <section id="skills" className="block" aria-labelledby="skills-h">
-        <p className="eyebrow reveal">02 — Interactive Technical Skills Network</p>
+        <p className="eyebrow reveal">02.1 / Skills · Technology and evidence</p>
         <h2 id="skills-h" className="reveal">Select any technology to inspect real repository proof.</h2>
         <div className="reveal">
           <SkillsNetwork />
@@ -221,8 +200,8 @@ export default function HomeView() {
       <section id="lab-preview" className="block" aria-labelledby="lab-h">
         <div className="section-head-row reveal">
           <div>
-            <p className="eyebrow">03 — Engineering Lab</p>
-            <h2 id="lab-h">Interactive technical demonstrations.</h2>
+            <p className="eyebrow">03 / Abyss · Engineering Lab</p>
+            <h2 id="lab-h">Run the experiments.</h2>
           </div>
           <MagneticLink primary href="/lab" cursor="Open Lab">Open Full Lab (8 Modules) →</MagneticLink>
         </div>
@@ -236,9 +215,11 @@ export default function HomeView() {
         </div>
       </section>
 
+      <Frontier />
+
       {/* COMPLETE PROFESSIONAL IDENTITY / ABOUT */}
       <section id="about" className="block about-band" aria-labelledby="about-h">
-        <p className="eyebrow reveal">04 — About &amp; Background</p>
+        <p className="eyebrow reveal">04.1 / About &amp; Background</p>
         <h2 id="about-h" className="reveal">{identity.fullName}</h2>
         <ol className="milestones reveal" aria-label="Education and releases in UTC">
           {milestones.map(item => <li key={item.title}>
@@ -281,7 +262,7 @@ export default function HomeView() {
 
       {/* GITHUB ACTIVITY */}
       <section id="github" className="block" aria-labelledby="gh-h">
-        <p className="eyebrow reveal">05 — GitHub Activity</p>
+        <p className="eyebrow reveal">04.2 / GitHub Activity</p>
         <h2 id="gh-h" className="reveal">Public repositories and verified releases.</h2>
         <div className="reveal">
           <GitHubFeed />
@@ -290,7 +271,7 @@ export default function HomeView() {
 
       {/* RECRUITMENT, RESUME & CONTACT */}
       <section id="contact" className="block contact-band" aria-labelledby="contact-h">
-        <p className="eyebrow reveal">06 — Hiring Centre, Resume &amp; Contact</p>
+        <p className="eyebrow reveal">05 / Signal · Hiring Centre, Resume &amp; Contact</p>
         <h2 id="contact-h" className="reveal">Open to software engineering, full-stack, applied AI &amp; creative engineering roles.</h2>
         <p className="lede reveal">
           Recruiters and founders can review verified capabilities in two clicks via the Hiring Centre, download the one-page

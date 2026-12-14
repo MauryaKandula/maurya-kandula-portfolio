@@ -1,18 +1,22 @@
 import { onTick } from "./clock";
+import { state } from "./state";
 import { params } from "./params";
 
 export type Mix = typeof params.sound;
-type Cue = "start" | "hover" | "press" | "navigate" | "work" | "lab" | "command" | "metal";
+type Cue = "start" | "hover" | "press" | "navigate" | "work" | "lab" | "command" | "metal" | "assembly" | "chapter" | "discovery";
 const cues: Record<Cue, number[]> = {
-  start: [220, 329.63, 493.88], hover: [659.25], press: [329.63, 493.88],
+  assembly: [73.42, 220, 440.6], chapter: [146.83, 220], discovery: [293.66, 440, 659.25],
+  start: [146.83, 220, 329.63], hover: [659.25], press: [329.63, 493.88],
   navigate: [293.66, 440], work: [220, 440, 554.37], lab: [392, 587.33],
   command: [493.88, 739.99], metal: [110, 330, 551.5],
 };
 
-// Voicings in semitones above A1. Overlapping attacks keep the low voice continuous.
+// Soundings · eight overlapping bars above D2. The ninth stays suspended
+// while the bass descends, then the upper voices return in reverse order.
 const score = [
-  [0, 12, 19, 26, 27], [-4, 12, 19, 24, 31], [3, 10, 19, 26, 34],
-  [-2, 10, 17, 24, 26], [0, 7, 15, 22, 31], [5, 12, 21, 26, 33],
+  [0, 12, 19, 26, 27], [-2, 10, 17, 24, 26], [-4, 8, 15, 22, 26],
+  [-5, 7, 14, 22, 29], [-7, 5, 12, 21, 26], [-4, 8, 15, 22, 26],
+  [-2, 10, 17, 24, 29], [0, 7, 15, 22, 26],
 ];
 
 export function createSound() {
@@ -22,16 +26,44 @@ export function createSound() {
   master.gain.value = music.gain.value = effects.gain.value = 0;
   echo.delayTime.value = 0.39;
   blend.gain.value = 0.21;
-  music.connect(master);
+  const depthFilter = ctx.createBiquadFilter();
+  depthFilter.type = "lowpass";
+  depthFilter.frequency.value = 1150;
+  depthFilter.Q.value = 0.45;
+  const pad = ctx.createPeriodicWave(new Float32Array(6), new Float32Array([0, 1, 0.31, 0.12, 0.045, 0.02]));
+  const far = ctx.createBiquadFilter();
+  far.type = "lowpass";
+  far.frequency.value = 940;
+  // A short, decorrelated stereo impulse is synthesized once per activation.
+  const space = ctx.createConvolver();
+  const impulse = ctx.createBuffer(2, Math.floor(ctx.sampleRate * 1.85), ctx.sampleRate);
+  for (let channel = 0; channel < 2; channel++) {
+    const samples = impulse.getChannelData(channel);
+    for (let i = 0; i < samples.length; i++) {
+      samples[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / samples.length, 3);
+    }
+  }
+  space.buffer = impulse;
+  const wash = ctx.createGain();
+  wash.gain.value = 0.32;
+  music.connect(depthFilter).connect(master);
+  depthFilter.connect(space).connect(wash).connect(master);
+  effects.connect(space);
   effects.connect(master);
-  music.connect(echo);
+  depthFilter.connect(echo);
   effects.connect(echo);
-  echo.connect(blend).connect(master);
+  echo.connect(far).connect(blend).connect(master);
   master.connect(ctx.destination);
 
   const tone = (bus: GainNode, hz: number, start: number, attack: number, length: number, level: number, pan: number) => {
     const osc = ctx.createOscillator(), env = ctx.createGain(), stereo = ctx.createStereoPanner();
     osc.frequency.value = hz;
+    if (bus === music && length > 10) {
+      osc.setPeriodicWave(pad);
+      osc.detune.setValueAtTime(-2.2 * pan, start);
+      osc.detune.linearRampToValueAtTime(4 * pan, start + attack);
+      osc.detune.linearRampToValueAtTime(0, start + length);
+    }
     stereo.pan.value = pan;
     env.gain.setValueAtTime(0, start);
     env.gain.linearRampToValueAtTime(level, start + attack);
@@ -53,26 +85,30 @@ export function createSound() {
     if (!enabled || ctx.state !== "running" || next > now + 0.3) return;
     const at = Math.max(next, now + 0.04);
     const chord = score[bar % score.length];
-    const freq = (n: number) => 55 * 2 ** (n / 12);
+    const depth = Math.sin(Math.PI * state.scroll.smooth);
+    depthFilter.frequency.setTargetAtTime(1050 - depth * 620 + 180 * Math.cos(bar * 1.9), at, 2.3);
+    const freq = (n: number) => 73.416 * 2 ** (n / 12);
     chord.forEach((n, i) => {
       const f = freq(n);
       const pan = (i % 2 ? 1 : -1) * i * 0.16;
-      const peak = [0.23, 0.14, 0.085, 0.048, 0.026][i];
+      const peak = [0.24, 0.15, 0.095, 0.062, 0.035][i];
       tone(music, f, at, 3.4 + i * 0.55, 19, peak, pan);
       tone(music, f * 1.002, at, 4.4 + i * 0.36, 18, peak * 0.55, -pan);
     });
     const accent = chord[2 + bar % 3];
-    tone(music, freq(accent + 12), at + 3, 0.5, 5, 0.029, 0.55 * Math.sin(bar * 2));
+    tone(music, freq(accent + 12), at + 3, 0.5, 5, 0.034 - depth * 0.014, 0.55 * Math.sin(bar * 2));
     tone(music, freq(chord[1]), at + 5.6, 0.12, 2.8, 0.082, -0.18);
+    if (bar % 2 === 0) tone(music, freq(chord[3] + 12), at + 6.4, 0.7, 5.7, 0.018, -0.48);
     next = at + 8 + 0.6 * Math.sin(bar++ * 1.37);
   });
   const cue = (name: Cue) => {
     const now = ctx.currentTime;
     if (ctx.state !== "running" || now - last < (name === "hover" ? 0.32 : 0.065)) return;
     last = now;
-    cues[name].forEach((hz, i) => tone(effects, hz, now + i * 0.055, 0.012,
-      name === "hover" ? 0.24 : name === "press" ? 0.42 : 1.45,
-      (name === "hover" ? 0.035 : 0.12) / (i + 1), i * 0.2 - 0.15));
+    const sustained = name === "assembly" || name === "chapter" || name === "discovery";
+    cues[name].forEach((hz, i) => tone(effects, hz, now + i * (sustained ? 0.14 : 0.055), sustained ? 0.16 : 0.012,
+      sustained ? 2.9 : name === "hover" ? 0.24 : name === "press" ? 0.42 : 1.45,
+      (name === "hover" || name === "chapter" ? 0.029 : 0.11) / (i + 1), i * 0.2 - 0.15));
   };
   let suspendTimer: ReturnType<typeof setTimeout>;
   const fade = () => master.gain.setTargetAtTime(0, ctx.currentTime, 0.025);

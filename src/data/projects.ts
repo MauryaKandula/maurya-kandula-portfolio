@@ -463,3 +463,21 @@ export const milestones = [
   { date: "05 Nov 2026", title: "CyberNotes v2.1.0", detail: "Windows release", href: "/work/cyber-notes" },
   { date: "06 Nov 2026", title: "Angel X v1.0.0", detail: "Windows and Linux release", href: "/work/angel-x" },
 ];
+
+export const chapters = [
+  ["surface", "Surface"], ["current", "Current"], ["work", "Descent"],
+  ["lab-preview", "Abyss"], ["frontier", "Frontier"], ["contact", "Signal"],
+] as const;
+
+export const journeys = [
+  ["Engineering", "/#work"], ["Applied AI", "/work/deepguard"], ["Recruiter view", "/hire"], ["Lab", "/lab"],
+] as const;
+
+export const frontier = [
+  { name: "ATLAS", field: "Distributed systems", title: "Where does traffic go when a service fails?",
+    detail: "Take a replica offline and watch a fixed batch of requests move through a simulated gateway." },
+  { name: "PRISM", field: "Model reliability", title: "Which predictions should we trust?",
+    detail: "Change the classification threshold to trade missed positives against false alarms on a synthetic sample." },
+  { name: "ECHO", field: "Local retrieval", title: "Can a notebook find the right build?",
+    detail: "Rank public project notes by the number of matching words. This prototype uses local keyword retrieval without an external model." },
+] as const;

@@ -7,10 +7,7 @@ import { params } from "./params";
  */
 export const MOTION = {
   entrance: {
-    duration: 2.1,
-    delay: 0.15,
-    ease: "power3.out",
-    sessionKey: "mz-intro-done",
+    sessionKey: "mz-abyss-seen",
   },
   heroTypography: {
     duration: 1.28,

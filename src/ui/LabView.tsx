@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { clusteringSweepData, digitCvLeaderboard } from "@/content";
 import { usePortfolioMode } from "./ModeContext";
 import { useVisibleTick } from "./previews/PreviewModulesA";
@@ -320,6 +321,17 @@ export default function LabView() {
         </p>
       </section>
 
+      <nav aria-label="Explore the lab" className="lab-paths">
+        <Link href="#neural">01 Inference</Link>
+        <Link href="#landmarks">02 Vision</Link>
+        <Link href="#fluid">03 Flow</Link>
+        <Link href="#sha256">04 Hashing</Link>
+        <Link href="#ws">05 Sync</Link>
+        <Link href="#ml">06 Digits</Link>
+        <Link href="#clustering">07 Clusters</Link>
+        <Link href="#ipc">08 IPC</Link>
+        <Link href="/#frontier">Future Systems ↗</Link>
+      </nav>
       <section className="lab-grid">
         <NeuralForwardLab />
         <article id="landmarks" className="lab-card">
@@ -345,6 +357,13 @@ export default function LabView() {
           <CustomerSegPreview />
         </article>
         <DesktopIpcLab />
+      </section>
+      <section className="case-section">
+        <h2>From simulation to implementation</h2>
+        <nav className="lab-paths" aria-label="Related project implementations">
+          {[["Landmarks", "drive-safe-ai"], ["Hashing", "duplicate-cleaner"], ["Network sync", "ryft-io"], ["Inference and digits", "digit-recognition"], ["Clustering", "customer-segmentation"], ["Desktop IPC", "angel-x"]].map(([name, slug]) =>
+            <Link key={slug} href={"/work/" + slug}>{name} ↗</Link>)}
+        </nav>
       </section>
     </main>
   );

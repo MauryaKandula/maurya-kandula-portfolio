@@ -29,3 +29,10 @@ Both static configurations built with 22 generated entries. The Pages path and a
 Review at http://localhost:3100 with Ctrl/⌘ K, the waveform beside MK and the Work section. Use npm run start -- -p 3100 after a normal build. Branch is local and uncommitted pending approval.
 
 Final local checks passed lint, strict types, normal production build and 16/16 Chromium tests. Desktop at 1440×900 retained ~60 fps at DPR 1.5 (one rotation pass 58.71 fps). Observed resource transfers rose from ~592 to ~623 kB. Tests covered native and reduced motion, the sound signal and mute path, command navigation, mobile overflow, and case studies. The approved-source screenshot set was kept intact. V8 captures are under screenshots/tmp. The 1200×630 social preview was refreshed separately. Publishing, DNS and legal sign-off remain pending.
+
+## V9 ABYSS · local review
+V8 approved and published as 45fa0b7 on main. Pages run 49350979670 succeeded. Verified the public homepage, legal page, XERO, notices and PDF. V9 extends that checkpoint on codex/v9-abyss only. New descent and depth lighting share the existing scene. Added a chapter rail, sculpture rotation control, adaptive score, local terminal and three Frontier simulations outside public project counts. Await explicit approval before publishing V9.
+
+V9 verification passed lint, strict type checking, production build and 18 Chromium tests. The Pages subpath and simulated https://portfolio.example root both passed checks for all 17 sitemap entries, seven mobile routes at 320px and nested navigation. Sound-on header checks at 320, 360, 390, 768, 962 and 1024px showed zero horizontal overflow. Desktop Chromium measured 57.5–60 fps at 1440×900, DPR 1.5, with ~633 kB of resource transfers in one run. Refreshed public/og-image.png from the 1200×630 V9 render. Captures in screenshots/tmp stay local.
+
+Review at http://localhost:3100/ in Cinematic mode. Use waveform → Replay intro for repeat visits. Check SECURITY.md for outstanding image permissions. Soundings is original synthesized audio, as the reference track could not be auditioned. No domain or DNS changes. V9 remains uncommitted pending review.

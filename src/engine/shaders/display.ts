@@ -53,7 +53,8 @@ export const compositeFrag = /* glsl */ `
 varying vec2 vUv;
 uniform sampler2D uDye; uniform sampler2D uVel;
 uniform vec2 uRes; uniform vec2 uDyeTexel; uniform float uTime;
-uniform float uBloom; uniform float uRefr; uniform float uRefl; uniform float uScroll; uniform vec2 uMono; uniform float uBackdrop; uniform float uWave;
+uniform float uBloom; uniform float uRefr; uniform float uRefl; uniform float uScroll; uniform vec2 uMono; uniform float uDive; uniform float uScatter; uniform float uSediment;
+uniform float uBackdrop; uniform float uWave;
 ${envGLSL}
 float H(vec2 uv){ vec3 d = texture2D(uDye, uv).rgb; return dot(d, vec3(0.25, 0.5, 0.25)); }
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -67,7 +68,7 @@ vec3 backdrop(vec2 uv, float asp){
   vec2 g = vec2(uv.x * asp, uv.y) * 14.0 + vec2(0.0, uScroll * 3.0);
   vec2 f = abs(fract(g) - 0.5);
   float line = max(smoothstep(0.485, 0.5, f.x), smoothstep(0.485, 0.5, f.y));
-  base += vec3(0.25,0.55,0.95) * line * 0.07 * (1.0 - smoothstep(0.2, 1.4, rr));
+  base += vec3(0.25,0.55,0.95) * line * 0.032 * (1.0 - smoothstep(0.2, 1.4, rr));
   return base * uBackdrop;
 }
 
@@ -114,6 +115,33 @@ void main(){
   float focus = mix(0.45, 1.0, smoothstep(0.6,1.4,asp)) * exp(-q.x*q.x*4.0) * (1.0 - 0.68*cover);
   col += (vec3(0.0,0.16,0.53)*glow + vec3(0.06,0.52,0.97)*edge) * uWave * focus;
 
+  // Refracted shafts from a distant surface. Use the same thickness gradient
+  // as the waterline so a pointer impulse bends the light as well as the film.
+  float depth = smoothstep(0.0, 0.68, uScroll) * (1.0 - smoothstep(0.80, 1.0, uScroll));
+  vec2 water = uv + clamp(off, -0.035, 0.035) * 0.18;
+  float fall = 1.0 - water.y;
+  float source = mix(0.5, 0.72, smoothstep(0.48,0.9,uDive)) - 0.14*depth;
+  float ray = ((water.x-source)*asp + 0.19*fall) / (0.48 + fall);
+  float drift = uTime * 0.105;
+  float bends = 0.38*sin(ray*11.0+drift) + 0.19*sin(ray*17.0-drift*1.3);
+  float caustic = 0.5 + 0.5*cos(24.0*ray + bends*6.0 + drift);
+  float sun = exp(-ray*ray*1.9 - fall*2.75);
+  float shafts = (0.38 + caustic*caustic*0.42 + 0.13*sin(ray*72.0 + 4.0*bends)) * sun;
+  vec3 scattering = mix(vec3(0.025,0.32,0.57), vec3(0.006,0.09,0.34), depth);
+  col += scattering * shafts * uScatter;
+  if (uSediment > 0.0) {
+    // One subpixel glint per sparse cell, carried inward during the descent.
+    vec2 grid = (q + vec2(0.0, 0.012*uTime + uScroll*0.65)) * 11.0;
+    grid += q * 13.0 * smoothstep(0.07, 0.54, uDive);
+    vec2 cell = floor(grid);
+    float seed = hash12(cell);
+    vec2 mote = fract(grid) - 0.15 - 0.7*vec2(seed, hash12(cell+3.7));
+    float sparkle = 0.55 + 0.45*cos(seed*40.0 + uTime*0.71);
+    float pixel = clamp(24.0/uRes.y, 0.013, 0.04);
+    float dust = (1.0 - smoothstep(0.0, pixel*1.5, length(mote))) * sparkle;
+    col += vec3(0.44,0.84,1.0) * dust * uSediment * step(0.74,seed) * (0.32 + sun);
+  }
+
   // multi-scale bloom taken straight from the fluid thickness field
   vec3 bl = vec3(0.0);
   for (int i = 0; i < 6; i++) {
@@ -125,7 +153,15 @@ void main(){
 
   // vignette, grain, soft tone shaping
   float vig = 1.0 - smoothstep(0.25, 1.25, length((uv - 0.5) * vec2(asp * 0.8, 1.0)));
-  col *= mix(0.55, 1.0, vig);
+  col *= mix(0.4, 1.0, vig);
+  if (uDive < 1.0) {
+    float d = length(q);
+    float wave = d - (uDive - 0.54)*2.5;
+    float ring = exp(-abs(wave)*90.0) * smoothstep(0.54,0.62,uDive) * (1.0-smoothstep(0.63,0.98,uDive));
+    vec3 distant = vec3(0.002, 0.12, 0.36) * exp(-d*8.0);
+    col = mix(distant, col, smoothstep(0.02, 0.48, uDive));
+    col += vec3(0.18,0.68,1.0)*ring*0.58;
+  }
   col += (hash12(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * (1.5 / 255.0);
   col = col / (1.0 + col * 0.35);
   gl_FragColor = vec4(col, 1.0);
@@ -142,7 +178,8 @@ float easeOut(float x){ return 1.0 - pow(1.0 - clamp(x,0.0,1.0), 3.0); }
 vec3 basePos(vec3 p, vec3 n, out float t){
   float stagger = (p.x * 0.5 + 0.5) * 0.35 + snoise(p * 0.8) * 0.08;
   t = easeOut(uForm * 1.45 - stagger);
-  vec3 blob = normalize(p + vec3(1e-3)) * 1.25;
+  vec3 blob = vec3(0.12*p.x, p.y*0.78, p.z*0.5);
+  blob.x += 0.18*sin(p.y*3.0 + uTime*1.6);
   blob += n * snoise(p * 1.4 + vec3(0.0, uTime * 0.18, 0.0)) * 0.08;
   vec3 q = mix(blob, p, t);
   float tw = uScroll * 0.08 * p.y;
@@ -217,5 +254,6 @@ void main(){
   metal += vec3(0.0, 0.4, 1.0) * uBloom * 0.03 * pow(1.0 - ndv, 2.0);
 
   metal = metal / (1.0 + metal * 0.35);
+  metal *= mix(0.18, 1.0, smoothstep(0.0, 0.78, vForm));
   gl_FragColor = vec4(metal, 1.0);
 }`;

@@ -1,6 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { signal as emit, listen } from "@/engine/state";
+import Terminal from "./Terminal";
 import { projects } from "@/data/projects";
 import { params } from "@/engine/params";
 import { createSound, type Mix } from "@/engine/sound";
@@ -8,7 +11,7 @@ import { onTick } from "@/engine/clock";
 import { usePortfolioMode } from "./ModeContext";
 
 const routes = [
-  ["Selected work", "/#work"], ["Project archive", "/projects"], ["Skills", "/#skills"],
+  ["Future Systems", "/#frontier"], ["Selected work", "/#work"], ["Project archive", "/projects"], ["Skills", "/#skills"],
   ["Engineering Lab", "/lab"], ["Hiring Centre", "/hire"], ["Resume", "/resume"],
   ["Contact", "/#contact"], ["Save contact card", "/hire#card"], ["Background", "/#about"], ["Home", "/"],
   ...projects.map(p => [p.name, p.hasCaseStudy ? "/work/" + p.slug : "/projects?show=" + p.slug + "#" + p.slug, p.stack.join(" ")]),
@@ -57,10 +60,19 @@ function readMix(): Mix {
 }
 
 export default function Tools() {
+  const home = usePathname() === "/";
   const { immersive, reduced } = usePortfolioMode();
-  const [view, setView] = useState<"Commands" | "Sound" | null>(null);
+  const [view, setView] = useState<"Commands" | "Sound" | "Terminal" | null>(null);
   const [mix, setMix] = useState(readMix);
   const [on, setOn] = useState(false);
+  const [remember, setRemember] = useState(() => {
+    try { return typeof window !== "undefined" && localStorage.getItem("mz-auto") === "1"; }
+    catch { return false; }
+  });
+  const rememberSound = (value: boolean) => {
+    setRemember(value);
+    try { localStorage.setItem("mz-auto", value ? "1" : "0"); } catch {}
+  };
   const [error, setError] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const signal = useRef<HTMLButtonElement>(null);
@@ -72,6 +84,7 @@ export default function Tools() {
   };
   const toggle = async () => {
     if (synth.current) {
+      rememberSound(false);
       synth.current.dispose();
       synth.current = null;
       setOn(false);
@@ -92,14 +105,39 @@ export default function Tools() {
       setError(true);
     }
   };
+  const master = useEffectEvent((enable: boolean) => {
+    if (!enable) rememberSound(false);
+    if (enable !== !!synth.current) void toggle();
+  });
   useEffect(() => {
+    const policy = navigator as Navigator & { getAutoplayPolicy?: (type: "audiocontext") => string };
+    if (immersive && !reduced && remember && policy.getAutoplayPolicy?.("audiocontext") === "allowed") {
+      // Defer startup until the mode has settled, including the dev StrictMode remount.
+      let active = true;
+      queueMicrotask(() => { if (active) master(true); });
+      return () => { active = false; };
+    }
+  }, [immersive, reduced, remember]);
+  useEffect(() => {
+    const off = listen(action => {
+      if (action === "enable" || action === "silence") master(action === "enable");
+      if (action === "chapter" || action === "assembly" || action === "command" || action === "discovery") {
+        synth.current?.cue(action);
+      }
+    });
     const key = (e: KeyboardEvent) => {
+      if (e.key === '\u0060' && !(e.target instanceof HTMLElement && e.target.closest("input,textarea,[contenteditable]"))) {
+        e.preventDefault();
+        setView(v => v === "Terminal" ? null : "Terminal");
+        return;
+      }
       if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k" || e.repeat) return;
       e.preventDefault();
       setView(v => v === "Commands" ? null : "Commands");
     };
     window.addEventListener("keydown", key);
     return () => {
+      off();
       window.removeEventListener("keydown", key);
       synth.current?.dispose();
       synth.current = null;
@@ -109,8 +147,8 @@ export default function Tools() {
     if (!view) return;
     const el = dialog.current!;
     el.showModal();
-    el.querySelector<HTMLInputElement>("input[type=search]")?.focus();
-    if (view === "Commands") synth.current?.cue("command");
+    el.querySelector<HTMLInputElement>("input[type=search],input[name=command]")?.focus();
+    if (view !== "Sound") synth.current?.cue("command");
     return () => el.close();
   }, [view]);
   useEffect(() => {
@@ -123,6 +161,7 @@ export default function Tools() {
       const el = e.target;
       if (!(el instanceof Element)) return;
       const a = el.closest("a");
+      if (el.closest(".entry,.terminal,.frontier")) return;
       if (a) synth.current?.cue(a.pathname.includes("/work/") ? "work" : "navigate");
       else if (el.closest(".lab-card,.pv-shell")) synth.current?.cue("lab");
       else if (el.closest("button")) synth.current?.cue("press");
@@ -151,11 +190,15 @@ export default function Tools() {
     <button type="button" ref={signal} aria-label={`Sound settings, sound ${on ? "on" : "off"}`} title="Sound settings" data-on={on} onClick={() => setView("Sound")}>
       <i /><i /><i /><i /><i />
     </button>
+    {on && <button type="button" className="mute" onClick={toggle} aria-label="Mute sound" title="Mute sound">×</button>}
     {view && <dialog ref={dialog} className="tool-dialog" aria-label={view} onCancel={() => setView(null)}
       onClick={e => { if (e.target === e.currentTarget) setView(null); }}>
       <div>
         <header><h2>{view}</h2><button type="button" onClick={() => setView(null)} aria-label="Close panel">×</button></header>
-        {view === "Commands" ? <Commands close={() => setView(null)} /> : <>
+        {view === "Terminal" ? <Terminal close={() => setView(null)} /> : view === "Commands" ? <>
+          <Commands close={() => setView(null)} />
+          <button type="button" className="btn-ghost" onClick={() => setView("Terminal")}>Open terminal · &gt;_</button>
+        </> : <>
           <button type="button" className="btn mode-toggle" aria-pressed={on} onClick={toggle}>Sound {on ? "on" : "off"} <span className="pip" /></button>
           {(["music", "effects"] as const).map(k => {
             const level = `${k}Level` as const;
@@ -167,7 +210,15 @@ export default function Tools() {
               <output>{mix[level]}%</output>
             </div>;
           })}
-          <small>Your mix is saved on this device. Sound starts off on each visit and when you change modes.</small>
+          {immersive && !reduced && (on || remember) && <label className="remember">
+            <input type="checkbox" checked={remember} onChange={e => rememberSound(e.target.checked)} /> Resume sound when the browser allows
+          </label>}
+          <small>Your mix is saved on this device. Muting clears automatic playback. Engineer Mode starts silent.</small>
+          {home && immersive && !reduced &&
+            <button className="btn-ghost" type="button" onClick={() => {
+              setView(null);
+              emit("replay");
+            }}>Replay intro ↻</button>}
           {error && <p role="alert">Audio is unavailable. Check browser playback permissions.</p>}
         </>}
       </div>

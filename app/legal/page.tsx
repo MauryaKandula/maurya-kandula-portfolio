@@ -11,8 +11,8 @@ export default function Legal() {
       </header>
       <section className="case-section" id="privacy">
         <h2>Privacy Policy</h2>
-        <p>This portfolio sets no tracking cookies and includes no visitor analytics. Search, lab demos and Ask Maurya run in your browser. The guide keeps your messages in memory until you reload or leave the site. Sound is synthesized locally without a microphone.</p>
-        <p>Your browser remembers the viewing mode and sound mix in local storage. Session storage tracks whether the introduction has played and caches public GitHub activity for up to 30 minutes of reuse. Clear site data to reset these preferences.</p>
+        <p>This portfolio sets no tracking cookies and includes no visitor analytics. Search, the local terminal, lab demos and Ask Maurya run in your browser. Terminal history clears when you close it. The guide keeps your messages in memory until you reload or leave the site. Sound is synthesized locally without a microphone.</p>
+        <p>Your browser remembers the viewing mode, sound mix and optional playback preference in local storage. Session storage tracks whether the introduction has played and caches public GitHub activity for up to 30 minutes of reuse. Clear site data to reset these preferences.</p>
         <p>GitHub Pages logs visitor IP addresses for security. Near the activity section, your browser requests public repository updates from GitHub. Some case studies load images from GitHub’s raw content service. Those requests send network information, including your IP address. Fonts are served with the site.</p>
         <p>Read the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>. Other linked sites apply their own policies. Email links open your mail app. If you send a message, Maurya receives your address and the details you include to respond to your enquiry.</p>
         <p>For questions, corrections or requests to delete correspondence, contact <a href={`mailto:${identity.email}`}>{identity.email}</a>.</p>
@@ -25,6 +25,10 @@ export default function Legal() {
       <section className="case-section" id="rights">
         <h2>Copyright and Attribution</h2>
         <p>© 2026 {identity.fullName} for eligible original work owned by the author. Project screenshots, marks, collaborative contributions, fonts and other third-party materials remain with their respective rights holders. No new software licence is granted here.</p>
+        <p>Case study diagrams, charts, screenshots and icons are served from the linked GitHub repositories.
+          See the <a href="https://github.com/MauryaKandula/cyber-notes/blob/main/LICENSE">CyberNotes MIT licence</a> and
+          the <a href="https://github.com/MauryaKandula/angel-x/blob/main/LICENSE">Angel X source and GPL v3 notice</a>,
+          which credits Kandula Paul Saketh Maurya and Cue contributors.</p>
         <p>The ambient score and interface sounds use original oscillator sequences written for MAURYA / ZERO. They contain no sampled recordings.</p>
       </section>
       <section className="case-section" id="notices">

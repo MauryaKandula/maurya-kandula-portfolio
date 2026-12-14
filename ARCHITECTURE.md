@@ -22,3 +22,9 @@ gsap.ticker (src/engine/clock.ts — sole rAF loop)
 The original procedural composition and eight cue voicings in src/engine/sound.ts were written for this portfolio with Codex. Six overlapping synth chords use detuned sine pairs, stereo placement, slow envelopes and a single delay tap. No external music, samples, recordings, audio files or microphone. No separate licence is assigned. The existing ticker schedules ahead against Web Audio time. An explicit click enables playback. The mode boundary disposes the audio graph, the visibility handler fades and suspends it, and mz-mix stores only channel settings.
 
 public/third-party-notices.txt retains the font and noise licences from google/fonts (ofl/spacegrotesk, ofl/jetbrainsmono) and ashima/webgl-noise, the Poimandres licence and installed runtime notices. Recheck these on upgrades. Project media URLs remain in the verified case study data.
+
+## V9 descent and audio
+
+HomeView owns one scoped GSAP timeline for the sculpture and text. The composite adds refracted shafts and sparse motes in the existing pass. The rotation control feeds a separate damped spring. The chapter rail reads actual document offsets. Frontier uses self-contained synthetic data and the public project list.
+
+Soundings replaces the six-chord V8 arrangement with eight overlapping voicings above D2, a custom harmonic wavetable, detuned pairs, a depth-dependent low-pass filter and a short stereo impulse generated on activation. No recorded material. The optional mz-auto preference only resumes on a positive browser policy check. Terminal commands use a fixed local vocabulary with no interpreter or subprocess.
