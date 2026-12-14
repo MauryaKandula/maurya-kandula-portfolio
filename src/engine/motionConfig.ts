@@ -13,13 +13,14 @@ export const MOTION = {
     sessionKey: "mz-intro-done",
   },
   heroTypography: {
-    duration: 1.15,
-    stagger: 0.095,
+    duration: 1.28,
+    stagger: 0.12,
     ease: "power3.out",
   },
   projectReveal: {
-    duration: 1.0,
-    y: 36,
+    duration: 1.24,
+    y: 28,
+    x: 36,
     ease: "power3.out",
   },
   sectionTransition: {
@@ -27,7 +28,7 @@ export const MOTION = {
     ease: "power2.inOut",
   },
   routeTransition: {
-    duration: 0.85,
+    duration: 1.2,
     ease: "power2.out",
   },
   camera: {
@@ -43,13 +44,6 @@ export const MOTION = {
     maxOffsetY: 5,
     radius: 34,
   },
-  cursor: {
-    smoothingMs: 115,
-    k: 190,
-    c: 27,
-    scaleK: 170,
-    scaleC: 24,
-  },
   textDistortion: {
     k: 110,
     c: 19,
@@ -59,8 +53,8 @@ export const MOTION = {
     radius: 175,
   },
   ambient: {
-    rotationPeriodSec: 34,
-    deformationCycleSec: 11.5,
+    rotationPeriodSec: 42,
+    deformationCycleSec: 16,
   },
   monogram: {
     rotK: 36,

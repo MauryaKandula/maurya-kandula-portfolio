@@ -50,7 +50,8 @@ export function ModeProvider({ children }: { children: React.ReactNode }) {
     mq.addEventListener("change", syncRm);
 
     const q = new URLSearchParams(location.search).get("mode");
-    const saved = localStorage.getItem("mz-mode");
+    let saved = null;
+    try { saved = localStorage.getItem("mz-mode"); } catch {}
     let m: Mode = q === "engineer" || (!q && saved === "engineer") ? "engineer" : "immersive";
     if (m === "immersive" && !hasWebGL2()) {
       m = "engineer";
@@ -72,7 +73,7 @@ export function ModeProvider({ children }: { children: React.ReactNode }) {
   const toggleMode = useCallback(() => {
     setMode((prev) => {
       const next: Mode = prev === "engineer" ? "immersive" : "engineer";
-      localStorage.setItem("mz-mode", next);
+      try { localStorage.setItem("mz-mode", next); } catch {}
       setNotice(null);
       return next;
     });

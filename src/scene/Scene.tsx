@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/immutability -- this file is an imperative GPU render loop; uniforms/springs/camera are mutated per frame by design. */
 "use client";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import gsap from "gsap";
@@ -23,11 +23,6 @@ const smooth = (x: number) => x * x * (3 - 2 * x);
 
 declare global { interface Window { __MZ__?: Record<string, unknown> } }
 
-export function skipIntro() {
-  state.intro = 1;
-  state.form = 1;
-  try { sessionStorage.setItem(MOTION.entrance.sessionKey, "1"); } catch {}
-}
 
 export default function Scene({ onFail, subdued = false }: { onFail: (why: string) => void; subdued?: boolean }) {
   const gl = useThree((r) => r.gl);
@@ -39,24 +34,24 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
   const group = useRef<THREE.Group>(null);
   const frozen = useRef(0);
   const prevPtr = useRef({ x: 0.5, y: 0.5 });
-  const springs = useMemo(() => ({
+  const [springs] = useState(() => ({
     rx: new Spring(0, 0, MOTION.monogram.rotK, MOTION.monogram.rotC),
     ry: new Spring(0, 0, MOTION.monogram.rotK, MOTION.monogram.rotC),
     px: new Spring(0, 0, MOTION.monogram.ptrK, MOTION.monogram.ptrC),
     py: new Spring(0, 0, MOTION.monogram.ptrK, MOTION.monogram.ptrC),
     force: new Spring(0, 0, MOTION.monogram.forceK, MOTION.monogram.forceC),
     subdued: new Spring(subdued ? 1 : 0, subdued ? 1 : 0, 28, 11),
-  }), [subdued]);
+  }));
   const clickAge = useRef(99);
   const clickPos = useRef(new THREE.Vector2());
   const burstDone = useRef(0);
 
-  const geometry = useMemo(() => buildMonogramGeometry(initialTier() === "high" ? 56 : 36), []);
+  const geometry = useMemo(() => buildMonogramGeometry(TIERS[initialTier()].segments), []);
   const bgMat = useMemo(() => new THREE.ShaderMaterial({
     vertexShader: compositeVert, fragmentShader: compositeFrag, depthTest: false, depthWrite: false,
     uniforms: {
       uDye: { value: null }, uVel: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uDyeTexel: { value: new THREE.Vector2(0.001, 0.001) },
-      uTime: { value: 0 }, uBloom: { value: 0.6 }, uRefr: { value: 1 }, uRefl: { value: 1 }, uScroll: { value: 0 }, uMono: { value: new THREE.Vector2(0.7, 0.5) },
+      uTime: { value: 0 }, uBloom: { value: 0.6 }, uRefr: { value: 1 }, uRefl: { value: 1 }, uScroll: { value: 0 }, uBackdrop: { value: 1 }, uWave: { value: 1 }, uMono: { value: new THREE.Vector2(0.7, 0.5) },
       uLightAngle: { value: 0 }, uLightPower: { value: 1 }, uAccent: { value: new THREE.Color(0.0, 0.75, 1.0) },
     },
   }), []);
@@ -76,7 +71,15 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
   }, []);
 
   // unified clock -> R3F (frameloop="never")
-  useEffect(() => onTick(() => advance(performance.now()), 100), [advance]);
+  useEffect(() => onTick(() => {
+    if (!state.reduced || frozen.current > 0) advance(clock.t);
+  }, 100), [advance]);
+
+  const reduced = state.reduced;
+  const viewportSize = useThree((r) => r.size);
+  useEffect(() => {
+    if (reduced) frozen.current = 6;
+  }, [viewportSize, reduced, subdued]);
 
   // simulation lifecycle
   useEffect(() => {
@@ -108,7 +111,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
       sim.current?.dispose(); sim.current = null;
       geometry.dispose(); bgMat.dispose(); monoMat.dispose(); bgGeo.dispose();
     };
-  }, [gl, setDpr, onFail, geometry, bgMat, monoMat, bgGeo]);
+  }, [gl, setDpr, onFail, geometry, bgMat, monoMat, bgGeo, reduced]);
 
   useFrame(({ camera, size }) => {
     const s = sim.current;
@@ -187,14 +190,18 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     const halfH = Math.tan((FOV * Math.PI) / 360) * CAM_Z;
     const halfW = halfH * aspect;
     const g = group.current!;
-    const wide = aspect > 1.12;
-    const sc = Math.min(0.92, Math.max(0.46, wide ? (halfH / 2.25) * 0.85 : (halfW / 1.8) * 0.82));
+    // Match the CSS breakpoint and reserve a real stage between nav and copy.
+    const wide = size.width > 960;
+    const top = Math.min(80, size.height * 0.18);
+    const stageH = Math.min(size.width * 0.54, size.height * 0.26);
+    const sc = wide ? Math.min(0.87, halfW * 0.25)
+      : (stageH / size.height) * halfH * 0.76;
     const away = Math.max(sub * 0.85, smooth(Math.min(Math.max((pS - 0.04) * 1.9, 0), 1)));
     g.scale.setScalar(sc * (1 - away * 0.24));
     // Keep MK centered in its right-side scene zone on desktop while receding subtly in Z so the full 360-degree Y-axis spin remains framed
     g.position.set(
       (wide ? halfW * 0.44 : 0) + (wide ? away * halfW * 0.08 : 0),
-      wide ? away * halfH * 0.06 : halfH * 0.44 + away * halfH * 0.14,
+      wide ? away * halfH * 0.06 : halfH * (1 - (2 * top + stageH) / size.height + away * 0.14),
       -away * 2.1,
     );
 
@@ -221,13 +228,15 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     const lightPower = P.look.lighting * (1 - sub * 0.38);
 
     const bu = bgMat.uniforms;
+    bu.uBackdrop.value = P.look.backdrop;
+    bu.uWave.value = P.look.wave * (1 - 0.65 * away);
     bu.uDye.value = dye; bu.uVel.value = s.velocity.read.texture;
     bu.uRes.value.set(size.width, size.height); bu.uDyeTexel.value.set(1 / s.dye.w, 1 / s.dye.h);
     bu.uTime.value = t; bu.uBloom.value = P.look.bloom * (1 - sub * 0.25); bu.uRefr.value = P.look.refraction; bu.uRefl.value = P.look.reflection;
     bu.uScroll.value = pS; bu.uMono.value.set(projX, projY); bu.uLightAngle.value = lightAngle; bu.uLightPower.value = lightPower;
 
     const mu = monoMat.uniforms;
-    mu.uTime.value = t / Math.max(0.25, P.animation.duration); mu.uForm.value = form; mu.uDeform.value = P.geometry.deformation; mu.uScroll.value = pS;
+    mu.uTime.value = t * (11.5 / MOTION.ambient.deformationCycleSec) / Math.max(0.25, P.animation.duration); mu.uForm.value = form; mu.uDeform.value = P.geometry.deformation; mu.uScroll.value = pS;
     (mu.uPointer.value as THREE.Vector3).set(springs.px.step(dt), springs.py.step(dt), 0);
     mu.uPointerForce.value = force;
     (mu.uClick.value as THREE.Vector3).set((clickPos.current.x * 2 - 1) * halfW / g.scale.x - g.position.x / g.scale.x, (clickPos.current.y * 2 - 1) * halfH / g.scale.x - g.position.y / g.scale.x, clickAge.current > 6 ? -1 : clickAge.current);
@@ -247,7 +256,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
 
   // entrance: liquid pours into the monogram once per session (skippable)
   useEffect(() => {
-    if (state.reduced) return;
+    if (reduced) return;
     let alreadyPlayed = false;
     try { alreadyPlayed = sessionStorage.getItem(MOTION.entrance.sessionKey) === "1"; } catch {}
     if (alreadyPlayed || state.intro >= 1) {
@@ -263,7 +272,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     tl.to(state, { intro: 1, duration: motionDuration(MOTION.entrance.duration), ease: MOTION.entrance.ease }, MOTION.entrance.delay)
       .to(state, { form: 1, duration: motionDuration(MOTION.entrance.duration * 0.92), ease: "power2.inOut" }, MOTION.entrance.delay + 0.25);
     return () => { tl.kill(); };
-  }, []);
+  }, [reduced]);
 
   return (
     <>

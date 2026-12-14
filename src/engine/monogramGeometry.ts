@@ -65,8 +65,8 @@ export function buildMonogramGeometry(segments: number): THREE.BufferGeometry {
     steps: 3,
     curveSegments: high ? 14 : 8,
   });
-  const flat = extruded.toNonIndexed();
-  extruded.dispose();
+  const flat = extruded.index ? extruded.toNonIndexed() : extruded;
+  if (flat !== extruded) extruded.dispose();
   const dense = subdivide(flat.getAttribute("position").array as Float32Array, high ? 0.13 : 0.19, 5);
   flat.dispose();
   const raw = new THREE.BufferGeometry();

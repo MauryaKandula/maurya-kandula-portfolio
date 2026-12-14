@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { identity, projects } from "@/content";
-import { withBase } from "@/lib/siteConfig";
+import { SITE_URL, withBase } from "@/lib/siteConfig";
 import MagneticLink from "./MagneticLink";
 
 const WHY_HIRE = [
@@ -38,6 +38,9 @@ const PREFERRED_ROLES = [
 export default function HireView() {
   const [copied, setCopied] = useState(false);
   const flagship = projects.filter((p) => p.hasCaseStudy).slice(0, 6);
+  const card = ["BEGIN:VCARD", "VERSION:3.0", "N:Kandula;Paul Saketh Maurya;;;",
+    "FN:" + identity.fullName, "EMAIL;TYPE=INTERNET:" + identity.email, "URL:" + SITE_URL + "/",
+    "END:VCARD", ""].join("\r\n");
   const resumeHref = withBase(identity.resumePdf);
 
   const copyEmail = async () => {
@@ -77,6 +80,12 @@ export default function HireView() {
       </header>
 
       {/* Availability & Quick Links */}
+      <section id="card" className="contact-card" aria-label="Contact card">
+        <div><span className="eyebrow">Contact card</span><h2>{identity.fullName}</h2>
+          <a href={`mailto:${identity.email}`}>{identity.email}</a></div>
+        <a className="btn" download="Maurya-Kandula.vcf" href={"data:text/vcard;charset=utf-8," + encodeURIComponent(card)}>Save contact ↓</a>
+      </section>
+
       <section className="case-two-col" aria-label="Availability and preferred roles">
         <div className="case-panel">
           <h2>Availability & Preferred Roles</h2>
@@ -110,7 +119,7 @@ export default function HireView() {
             </li>
             <li>
               <strong>LinkedIn</strong>
-              <span>Verified LinkedIn URL available upon direct email request (not fabricated here).</span>
+              <span>Request the profile link by email.</span>
             </li>
             <li>
               <strong>Quick Portfolio Jumps</strong>

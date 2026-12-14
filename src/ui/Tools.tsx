@@ -1,0 +1,176 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { projects } from "@/data/projects";
+import { params } from "@/engine/params";
+import { createSound, type Mix } from "@/engine/sound";
+import { onTick } from "@/engine/clock";
+import { usePortfolioMode } from "./ModeContext";
+
+const routes = [
+  ["Selected work", "/#work"], ["Project archive", "/projects"], ["Skills", "/#skills"],
+  ["Engineering Lab", "/lab"], ["Hiring Centre", "/hire"], ["Resume", "/resume"],
+  ["Contact", "/#contact"], ["Save contact card", "/hire#card"], ["Background", "/#about"], ["Home", "/"],
+  ...projects.map(p => [p.name, p.hasCaseStudy ? "/work/" + p.slug : "/projects?show=" + p.slug + "#" + p.slug, p.stack.join(" ")]),
+];
+
+function Commands({ close }: { close: () => void }) {
+  const [query, setQuery] = useState("");
+  const [index, setIndex] = useState(0);
+  const term = query.trim().toLowerCase().replace(/^>\s*/, "").replace(/^(?:open|go|cd)\s+/, "");
+  const matches = routes.filter(([label, href, tags]) =>
+    [label, href.split("?")[0], tags].join(" ").toLowerCase().includes(term));
+  const list = useRef<HTMLDivElement>(null);
+  return <>
+    <input type="search" aria-label="Find a page, project or technology" placeholder="Find a page, project or technology"
+      value={query} onChange={e => { setQuery(e.target.value); setIndex(0); if (list.current) list.current.scrollTop = 0; }}
+      onKeyDown={e => {
+        if (!matches.length || e.nativeEvent.isComposing) return;
+        if (e.key === "Enter") { (list.current?.children[index] as HTMLElement)?.click(); return; }
+        if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
+        e.preventDefault();
+        const next = (index + (e.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length;
+        setIndex(next);
+        list.current?.children[next]?.scrollIntoView({ block: "nearest" });
+      }} />
+    <div className="commands" ref={list}>
+      {matches.map(([name, href, tags], i) =>
+        <Link key={href} href={href} prefetch={false} data-active={index === i} onFocus={() => setIndex(i)}
+          onClick={close}>{name}<small>{tags ? "Project" : "Page"} ↗</small></Link>)}
+      {!matches.length && <p role="status">No matches. Try a project name or skill.</p>}
+    </div>
+    <small aria-live="polite">{matches[index]?.[0]} · ↑ ↓ to select · Enter to open</small>
+  </>;
+}
+
+function readMix(): Mix {
+  const mix = { ...params.sound };
+  try {
+    const saved = JSON.parse(localStorage.getItem("mz-mix") || "{}");
+    for (const key of ["music", "effects"] as const) {
+      if (typeof saved[key] === "boolean") mix[key] = saved[key];
+      const level = saved[key + "Level"];
+      if (Number.isFinite(level)) mix[`${key}Level`] = Math.max(0, Math.min(100, level));
+    }
+  } catch {}
+  return mix;
+}
+
+export default function Tools() {
+  const { immersive, reduced } = usePortfolioMode();
+  const [view, setView] = useState<"Commands" | "Sound" | null>(null);
+  const [mix, setMix] = useState(readMix);
+  const [on, setOn] = useState(false);
+  const [error, setError] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const signal = useRef<HTMLButtonElement>(null);
+  const synth = useRef<ReturnType<typeof createSound> | null>(null);
+  const change = (prefs: Mix) => {
+    setMix(prefs);
+    synth.current?.mix(prefs);
+    try { localStorage.setItem("mz-mix", JSON.stringify(prefs)); } catch {}
+  };
+  const toggle = async () => {
+    if (synth.current) {
+      synth.current.dispose();
+      synth.current = null;
+      setOn(false);
+      return;
+    }
+    setError(false);
+    try {
+      const engine = createSound();
+      synth.current = engine;
+      engine.mix(mix);
+      await engine.resume();
+      if (synth.current !== engine) return;
+      setOn(true);
+      engine.cue("start");
+    } catch {
+      synth.current?.dispose();
+      synth.current = null;
+      setError(true);
+    }
+  };
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k" || e.repeat) return;
+      e.preventDefault();
+      setView(v => v === "Commands" ? null : "Commands");
+    };
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("keydown", key);
+      synth.current?.dispose();
+      synth.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    if (!view) return;
+    const el = dialog.current!;
+    el.showModal();
+    el.querySelector<HTMLInputElement>("input[type=search]")?.focus();
+    if (view === "Commands") synth.current?.cue("command");
+    return () => el.close();
+  }, [view]);
+  useEffect(() => {
+    if (!on) return;
+    const hover = (e: PointerEvent) => {
+      const link = e.target instanceof Element && e.target.closest("a,button");
+      if (e.pointerType === "mouse" && link && !link.contains(e.relatedTarget as Node | null)) synth.current?.cue("hover");
+    };
+    const press = (e: MouseEvent) => {
+      const el = e.target;
+      if (!(el instanceof Element)) return;
+      const a = el.closest("a");
+      if (a) synth.current?.cue(a.pathname.includes("/work/") ? "work" : "navigate");
+      else if (el.closest(".lab-card,.pv-shell")) synth.current?.cue("lab");
+      else if (el.closest("button")) synth.current?.cue("press");
+      else if (immersive && el.closest(".hero")) synth.current?.cue("metal");
+    };
+    const bars = signal.current!.querySelectorAll("i");
+    const off = reduced || !immersive ? null : onTick((_, t) => {
+      bars.forEach((bar, i) => { bar.style.transform = `scaleY(${0.8 + 0.38 * Math.sin(5 * t + i * 1.7)})`; });
+    });
+    document.addEventListener("pointerover", hover);
+    document.addEventListener("click", press, true);
+    return () => {
+      off?.();
+      bars.forEach(bar => bar.style.removeProperty("transform"));
+      document.removeEventListener("pointerover", hover);
+      document.removeEventListener("click", press, true);
+    };
+  }, [on, immersive, reduced]);
+
+  return <div className="tools">
+    <button type="button" aria-label="Open commands" title="Commands (Ctrl or ⌘ K)" aria-keyshortcuts="Control+k Meta+k" onClick={() => setView("Commands")}>
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+        <circle cx="8" cy="8" r="6"/><path d="m12.5 12.5 5 5"/>
+      </svg><kbd>Ctrl K</kbd>
+    </button>
+    <button type="button" ref={signal} aria-label={`Sound settings, sound ${on ? "on" : "off"}`} title="Sound settings" data-on={on} onClick={() => setView("Sound")}>
+      <i /><i /><i /><i /><i />
+    </button>
+    {view && <dialog ref={dialog} className="tool-dialog" aria-label={view} onCancel={() => setView(null)}
+      onClick={e => { if (e.target === e.currentTarget) setView(null); }}>
+      <div>
+        <header><h2>{view}</h2><button type="button" onClick={() => setView(null)} aria-label="Close panel">×</button></header>
+        {view === "Commands" ? <Commands close={() => setView(null)} /> : <>
+          <button type="button" className="btn mode-toggle" aria-pressed={on} onClick={toggle}>Sound {on ? "on" : "off"} <span className="pip" /></button>
+          {(["music", "effects"] as const).map(k => {
+            const level = `${k}Level` as const;
+            const label = k === "music" ? "Music" : "Effects";
+            return <div className="mix" key={k}>
+              <label><input type="checkbox" checked={mix[k]} onChange={e => change({ ...mix, [k]: e.target.checked })} /> {label}</label>
+              <input type="range" min="0" max="100" aria-label={label + " volume"} value={mix[level]} disabled={!mix[k]}
+                onChange={e => change({ ...mix, [level]: e.target.valueAsNumber })} />
+              <output>{mix[level]}%</output>
+            </div>;
+          })}
+          <small>Your mix is saved on this device. Sound starts off on each visit and when you change modes.</small>
+          {error && <p role="alert">Audio is unavailable. Check browser playback permissions.</p>}
+        </>}
+      </div>
+    </dialog>}
+  </div>;
+}

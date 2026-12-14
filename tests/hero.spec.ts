@@ -43,10 +43,10 @@ test.describe("immersive desktop & 3D MK scroll rotation", () => {
     await assertNoMidWordHeadlineWrap(page);
     await page.screenshot({ path: "screenshots/02-hero-idle.png" });
 
-    // Capture exact 1200x630 Open Graph preview image from live V6 hero
+    // Keep routine test runs from overwriting the approved social preview.
     await page.setViewportSize({ width: 1200, height: 630 });
     await page.waitForTimeout(350);
-    await page.screenshot({ path: "public/og-image.png" });
+    await page.screenshot({ path: "screenshots/tmp/og-image.png" });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.waitForTimeout(300);
 

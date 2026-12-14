@@ -18,3 +18,14 @@
 - **Lint & Typecheck**: `npm run lint` (`0` errors, `0` warnings), `npm run typecheck` (`0` errors).
 - **Builds**: Standard `next build` (`21/21` static/SSG routes) AND GitHub Pages static export (`STATIC_EXPORT=true`, `out/` verified) both succeeded.
 - **Playwright E2E (`npm run test:e2e`)**: `12/12` passed (`36.7s`), `0` console/page errors; desktop WebGL measured `60.04 fps` (`16.66 ms`), tier `high`, `simRes [307, 192]`, `dyeRes [1229, 768]`.
+
+## V8 local review · 2026-12-14
+Branch `codex/v8-cinematic-signature` from clean `b6ee05c`. Reframed MK and mobile copy, added a refracted waterline and studio strip, paired exhibitions, masked reveals and a fine-pointer pulse. Baseline on this machine at 1440×900 measured 59.96 fps at DPR 1.5. No publication before approval.
+
+V8 second pass added opt-in procedural audio, keyboard commands, traceable architecture, related work, contact download and dated releases. The Windows-only static export fix mirrors nested App Router payloads at the dotted paths clients request. Run node scripts/check-export.mjs after the Pages build, or pass the custom root URL as its argument.
+
+Both static configurations built with 22 generated entries. The Pages path and a reserved test origin (https://portfolio.example) passed scripts/check-export.mjs for 17 sitemap pages, browser navigation to XERO and seven mobile routes at 320px. All 11 remote case-study assets returned HTTP success. Pattern checks found no obvious credentials, excluded project names or local paths. The PDF had no authoring metadata fields. Review SECURITY.md before publication.
+
+Review at http://localhost:3100 with Ctrl/⌘ K, the waveform beside MK and the Work section. Use npm run start -- -p 3100 after a normal build. Branch is local and uncommitted pending approval.
+
+Final local checks passed lint, strict types, normal production build and 16/16 Chromium tests. Desktop at 1440×900 retained ~60 fps at DPR 1.5 (one rotation pass 58.71 fps). Observed resource transfers rose from ~592 to ~623 kB. Tests covered native and reduced motion, the sound signal and mute path, command navigation, mobile overflow, and case studies. The approved-source screenshot set was kept intact. V8 captures are under screenshots/tmp. The 1200×630 social preview was refreshed separately. Publishing, DNS and legal sign-off remain pending.

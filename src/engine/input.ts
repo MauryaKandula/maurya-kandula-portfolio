@@ -20,6 +20,9 @@ export function attachInput(): () => void {
   window.addEventListener("pointerup", onUp, { passive: true });
   document.documentElement.addEventListener("pointerleave", onLeave);
   return () => {
+    state.clicks.length = 0;
+    onUp();
+    onLeave();
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerdown", onDown);
     window.removeEventListener("pointerup", onUp);

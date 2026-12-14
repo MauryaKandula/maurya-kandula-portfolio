@@ -3,10 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { coreStrengths, identity, projects } from "@/content";
+import { coreStrengths, identity, projects, milestones } from "@/content";
 import { MOTION, motionDuration } from "@/engine/motionConfig";
 import { withBase } from "@/lib/siteConfig";
-import { skipIntro } from "@/scene/Scene";
+import { state } from "@/engine/state";
 import GitHubFeed from "./GitHubFeed";
 import MagneticLink from "./MagneticLink";
 import { usePortfolioMode } from "./ModeContext";
@@ -26,6 +26,7 @@ export default function HomeView() {
   const { immersive, reduced } = usePortfolioMode();
   const root = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  const intro = useRef<gsap.core.Timeline | null>(null);
   const [introPlaying, setIntroPlaying] = useState(false);
 
   useTextDistortion(title, immersive && !reduced);
@@ -52,8 +53,9 @@ export default function HomeView() {
             } catch {}
           },
         });
+        intro.current = tl;
         tl.from(".name", { opacity: 0, letterSpacing: "0.42em", duration: motionDuration(1.3), ease: MOTION.heroTypography.ease }, 0.25)
-          .from(".tl", { y: 36, opacity: 0, duration: motionDuration(MOTION.heroTypography.duration), ease: MOTION.heroTypography.ease, stagger: MOTION.heroTypography.stagger }, 0.45)
+          .from(".tl", { y: 28, clipPath: "inset(0 0 100% 0)", clearProps: "clipPath,transform,opacity", opacity: 0, duration: motionDuration(MOTION.heroTypography.duration), ease: MOTION.heroTypography.ease, stagger: MOTION.heroTypography.stagger }, 0.45)
           .from(".roles", { opacity: 0, y: 16, duration: motionDuration(0.95), ease: "power3.out" }, 0.95)
           .from(".hero-intro", { opacity: 0, y: 16, duration: motionDuration(0.95), ease: "power3.out" }, 1.08)
           .from(".hero-cta .btn", { opacity: 0, y: 20, duration: motionDuration(0.85), ease: "power3.out", stagger: 0.08 }, 1.2)
@@ -62,6 +64,7 @@ export default function HomeView() {
 
       gsap.utils.toArray<HTMLElement>(".reveal").forEach((el) => {
         gsap.from(el, {
+          x: el.matches(".exhibit-card") && window.innerWidth > 960 ? (el.matches(".is-flipped") ? -1 : 1) * MOTION.projectReveal.x : 0,
           y: MOTION.projectReveal.y,
           opacity: 0,
           duration: motionDuration(MOTION.projectReveal.duration),
@@ -78,9 +81,10 @@ export default function HomeView() {
   }, [immersive, reduced]);
 
   const handleSkipIntro = () => {
-    skipIntro();
+    gsap.killTweensOf(state, "intro,form");
+    state.intro = state.form = 1;
+    intro.current?.progress(1);
     setIntroPlaying(false);
-    gsap.globalTimeline.progress(1);
   };
 
   const featured = projects.filter((p) => p.featured);
@@ -113,7 +117,7 @@ export default function HomeView() {
             </div>
             {immersive && (
               <div className="hero-subbar">
-                <p className="hint" aria-hidden="true">Move, tap, or scroll — fluid reacts &amp; MK rotates 360° in 3D.</p>
+                <p className="hint" aria-hidden="true">Move or tap to stir the fluid · Scroll to rotate MK</p>
                 {introPlaying && !reduced && (
                   <button type="button" className="skip-intro-btn" onClick={handleSkipIntro}>
                     Skip intro
@@ -151,7 +155,7 @@ export default function HomeView() {
 
         <div className="exhibition-list">
           {featured.map((p, idx) => (
-            <article key={p.slug} className={`exhibit-card reveal ${idx % 2 === 1 ? "is-flipped" : ""}`}>
+            <article key={p.slug} className={`exhibit-card reveal ${idx % 2 === 1 ? "is-flipped" : ""}${[2, 3, 6, 7].includes(idx) ? " is-paired" : ""}`}>
               <div className="exhibit-copy">
                 <div className="exhibit-meta">
                   <span className="idx mono">{String(idx + 1).padStart(2, "0")}</span>
@@ -236,6 +240,12 @@ export default function HomeView() {
       <section id="about" className="block about-band" aria-labelledby="about-h">
         <p className="eyebrow reveal">04 — About &amp; Background</p>
         <h2 id="about-h" className="reveal">{identity.fullName}</h2>
+        <ol className="milestones reveal" aria-label="Education and releases in UTC">
+          {milestones.map(item => <li key={item.title}>
+            <Link href={item.href}><span className="mono">{item.date}</span>
+              <strong>{item.title} ↗</strong><span>{item.detail}</span></Link>
+          </li>)}
+        </ol>
         <div className="about-grid">
           <div className="about-card reveal">
             <h3>Education &amp; Undergraduate Profile</h3>

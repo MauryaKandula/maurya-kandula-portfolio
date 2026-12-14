@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { githubSnapshot, identity, type GitHubRepoItem } from "@/content";
 
-const CACHE_KEY = "mz-gh-repos-v1";
+const CACHE_KEY = "mz-gh-repos-v2";
 const CACHE_TTL_MS = 1000 * 60 * 30;
 
 interface CachedPayload {
@@ -16,7 +16,10 @@ export default function GitHubFeed() {
 
   useEffect(() => {
     let active = true;
-    Promise.resolve().then(() => {
+    const controller = new AbortController();
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
       if (!active) return;
       try {
         const raw = sessionStorage.getItem(CACHE_KEY);
@@ -33,6 +36,7 @@ export default function GitHubFeed() {
       }
 
       fetch("https://api.github.com/users/MauryaKandula/repos?per_page=100&sort=updated", {
+        signal: controller.signal, credentials: "omit", referrerPolicy: "no-referrer",
         headers: { Accept: "application/vnd.github+json" },
       })
         .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
@@ -40,7 +44,7 @@ export default function GitHubFeed() {
           if (!active || !Array.isArray(data) || data.length === 0) return;
           const baselineMap = new Map(githubSnapshot.map((r) => [r.name, r]));
           const cleaned: GitHubRepoItem[] = data
-            .filter((r) => !r.fork)
+            .filter((r) => !r.fork && baselineMap.has(r.name))
             .slice(0, 12)
             .map((r) => {
               const base = baselineMap.get(r.name);
@@ -49,11 +53,12 @@ export default function GitHubFeed() {
                 language: r.language || base?.language || "Docs / Assets",
                 description: r.description || base?.description || "Public repository on GitHub.",
                 htmlUrl: base?.htmlUrl || r.html_url,
-                homepage: r.homepage || base?.homepage,
+                homepage: base?.homepage,
                 releaseTag: base?.releaseTag,
                 updatedAt: r.updated_at.slice(0, 10),
               };
             });
+          if (!cleaned.length) return;
           setRepos(cleaned);
           setSourceNote("live");
           try {
@@ -65,9 +70,13 @@ export default function GitHubFeed() {
         .catch(() => {
           // Keep verified baseline snapshot silently on network/rate-limit error
         });
-    });
+    }, { rootMargin: "400px" });
+    const section = document.getElementById("github");
+    if (section) observer.observe(section);
 
     return () => {
+      observer.disconnect();
+      controller.abort();
       active = false;
     };
   }, []);

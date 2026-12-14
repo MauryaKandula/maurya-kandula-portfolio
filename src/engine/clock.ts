@@ -16,7 +16,7 @@ let started = false;
 function start() {
   if (started || typeof window === "undefined") return;
   started = true;
-  gsap.ticker.lagSmoothing(0);
+  gsap.ticker.lagSmoothing(500, 33);
   gsap.ticker.add((time, deltaMs) => {
     if (document.hidden) return; // background tabs: no work at all
     clock.t = time;

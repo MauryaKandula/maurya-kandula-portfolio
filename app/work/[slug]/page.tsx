@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/siteConfig";
 import { notFound } from "next/navigation";
 import { caseStudies, caseStudySlugs } from "@/content";
 import CaseStudyView from "@/ui/CaseStudyView";
@@ -11,10 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const study = caseStudies[slug];
   if (!study) return { title: "Case Study Not Found — Maurya Kandula" };
-  return {
-    title: `${study.title} — Technical Case Study | Maurya Kandula`,
-    description: study.overview,
-  };
+  return pageMeta("/work/" + slug, study.title + " — Technical Case Study", study.overview);
 }
 
 export default async function WorkSlugPage({ params }: { params: Promise<{ slug: string }> }) {

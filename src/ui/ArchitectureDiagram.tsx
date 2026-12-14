@@ -1,3 +1,5 @@
+"use client";
+import { useState } from "react";
 import type { ArchEdge, ArchNode } from "@/content";
 
 /** Semantic SVG architecture diagram rendered directly from verified code architecture nodes. */
@@ -10,12 +12,20 @@ export default function ArchitectureDiagram({
   edges: ArchEdge[];
   title: string;
 }) {
+  const [selected, select] = useState("");
+  const connected = edges.filter(e => e.from === selected || e.to === selected);
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const maxX = Math.max(...nodes.map((n) => n.x + (n.w ?? 175))) + 30;
   const maxY = Math.max(...nodes.map((n) => n.y + 72)) + 30;
 
   return (
-    <div className="arch-wrap">
+    <div className="arch-inspector">
+      <div className="pv-chips" aria-label="Trace a component">
+        <button type="button" aria-pressed={!selected} onClick={() => select("")}>All paths</button>
+        {nodes.map(n => <button key={n.id} type="button" aria-pressed={selected === n.id}
+          onClick={() => select(n.id)}>{n.label}</button>)}
+      </div>
+      <div className="arch-wrap">
       <svg
         viewBox={`0 0 ${maxX} ${maxY}`}
         className="arch-svg"
@@ -41,7 +51,7 @@ export default function ArchitectureDiagram({
           const mx = (x1 + x2) / 2;
           const my = (y1 + y2) / 2;
           return (
-            <g key={i}>
+            <g key={i} opacity={!selected || connected.includes(e) ? 1 : 0.16}>
               <line
                 x1={x1}
                 y1={y1}
@@ -65,8 +75,10 @@ export default function ArchitectureDiagram({
           const stroke =
             n.accent === "cyan" ? "#00E5FF" : n.accent === "blue" ? "#008CFF" : "rgba(186,243,255,0.32)";
           return (
-            <g key={n.id} transform={`translate(${n.x}, ${n.y})`}>
-              <rect width={w} height="68" rx="12" fill="#081024" stroke={stroke} strokeWidth="1.5" />
+            <g key={n.id} onClick={() => select(selected === n.id ? "" : n.id)}
+              opacity={!selected || selected === n.id || connected.some(e => e.from === n.id || e.to === n.id) ? 1 : 0.35}
+              transform={`translate(${n.x}, ${n.y})`}>
+              <rect width={w} height="68" rx="12" fill={selected === n.id ? "#104574" : "#081024"} stroke={stroke} strokeWidth="1.5" />
               <text x={w / 2} y="29" textAnchor="middle" fill="#EEF0FF" fontSize="12.5" fontWeight="600">
                 {n.label}
               </text>
@@ -77,6 +89,13 @@ export default function ArchitectureDiagram({
           );
         })}
       </svg>
+      </div>
+      <div className="trace" aria-live="polite">
+        {selected ? <>
+          <strong>{byId.get(selected)?.label} · {byId.get(selected)?.sublabel}</strong>
+          {connected.map((e, i) => <p key={i}>{byId.get(e.from)?.label} → {byId.get(e.to)?.label} {e.label && " · " + e.label}</p>)}
+        </> : "Choose a component to trace its inputs and outputs."}
+      </div>
     </div>
   );
 }

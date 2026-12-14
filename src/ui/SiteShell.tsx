@@ -13,6 +13,7 @@ import { state } from "@/engine/state";
 import { withBase } from "@/lib/siteConfig";
 import AskMaurya from "./AskMaurya";
 import Cursor from "./Cursor";
+import Tools from "./Tools";
 import { ModeProvider, usePortfolioMode } from "./ModeContext";
 
 const Experience = dynamic(() => import("@/scene/Experience"), { ssr: false });
@@ -35,7 +36,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   // Unified scroll & input wiring across routes
   useEffect(() => {
-    if (mode === "pending") return;
+    if (!immersive || reduced) return;
     gsap.registerPlugin(ScrollTrigger);
     const st = ScrollTrigger.create({
       start: 0,
@@ -49,18 +50,18 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       s.smooth += (s.raw - s.smooth) * (1 - Math.exp(-dt * MOTION.camera.scrollLerpRate));
       s.velocity += (st.getVelocity() / 1000 - s.velocity) * Math.min(1, dt * 8);
     }, 0);
-    const offInput = immersive ? attachInput() : () => {};
+    const offInput = attachInput();
     return () => {
       offTick();
       offInput();
       st.kill();
     };
-  }, [mode, immersive, pathname]);
+  }, [immersive, pathname, reduced]);
 
   // Subtle route transition on page changes in Cinematic Mode
   useEffect(() => {
-    ScrollTrigger.refresh();
     if (!immersive || reduced || !routeWrap.current) return;
+    ScrollTrigger.refresh();
     const tl = gsap.timeline();
     tl.fromTo(
       routeWrap.current,
@@ -74,7 +75,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       0,
     );
     return () => {
-      tl.kill();
+      tl.revert();
     };
   }, [pathname, immersive, reduced]);
 
@@ -111,13 +112,16 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           <Experience onFail={onWebGLFail} subdued={!isHome} />
         </div>
       )}
-      {immersive && <Cursor />}
+      {immersive && !reduced && <Cursor />}
       {notice && <p className="notice" role="status">{notice}</p>}
 
       <header className="topbar">
-        <Link className="mark" href="/" aria-label="Maurya Kandula home" data-cursor="Home">
-          MK
-        </Link>
+        <div className="brand-tools">
+          <Link className="mark" href="/" aria-label="Maurya Kandula home" data-cursor="Home">
+            MK
+          </Link>
+          <Tools key={mode} />
+        </div>
 
         {/* Desktop navigation */}
         <nav className="nav-glass nav-desktop" aria-label="Primary">
@@ -194,6 +198,10 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           <span className="mono">{identity.university} · {identity.educationPeriod}</span>
         </div>
         <div className="foot-links">
+          <Link href="/legal#privacy">Privacy Policy</Link>
+          <Link href="/legal#terms">Terms of Use</Link>
+          <Link href="/legal#rights">Copyright &amp; Attribution</Link>
+          <Link href="/legal#notices">Third-party notices</Link>
           <Link href="/projects">Archive</Link>
           <Link href="/lab">Engineering Lab</Link>
           <Link href="/hire">Hiring Centre</Link>

@@ -23,23 +23,29 @@ function answerQuery(raw: string): Omit<GuideReply, "role"> {
   const q = raw.toLowerCase().trim();
 
   // Direct project lookup
-  for (const p of projects) {
-    const terms = [p.name.toLowerCase(), p.slug.replace(/-/g, " "), p.slug];
-    if (terms.some((t) => t.length > 2 && q.includes(t))) {
-      const links: { label: string; href: string; external?: boolean }[] = [];
-      if (p.hasCaseStudy) links.push({ label: `${p.name} Case Study`, href: `/work/${p.slug}` });
-      if (p.repoUrl) links.push({ label: "GitHub Repo ↗", href: p.repoUrl, external: true });
-      if (p.releaseUrl) links.push({ label: "Release ↗", href: p.releaseUrl, external: true });
-      if (p.liveUrl) links.push({ label: "Live Site ↗", href: p.liveUrl, external: true });
-      return {
-        text: `${p.name} (${p.status}) — ${p.summary}${p.metricsSummary ? ` Verified highlight: ${p.metricsSummary}.` : ""} Note: ${p.limitationNote}`,
-        links,
-      };
-    }
+  const named = projects.filter(p => [p.name.toLowerCase(), p.slug.replace(/-/g, " "), p.slug]
+    .some(term => term.length > 2 && q.includes(term)));
+  if (named.length > 1) {
+    return {
+      text: named.map(p => `${p.name} · ${p.status} — ${p.summary}`).join(" "),
+      links: named.map(p => ({ label: p.name, href: p.hasCaseStudy ? "/work/" + p.slug : "/projects#" + p.slug })),
+    };
+  }
+  if (named.length) {
+    const [p] = named;
+    const links: { label: string; href: string; external?: boolean }[] = [];
+    if (p.hasCaseStudy) links.push({ label: `${p.name} Case Study`, href: `/work/${p.slug}` });
+    if (p.repoUrl) links.push({ label: "GitHub Repo ↗", href: p.repoUrl, external: true });
+    if (p.releaseUrl) links.push({ label: "Release ↗", href: p.releaseUrl, external: true });
+    if (p.liveUrl) links.push({ label: "Live Site ↗", href: p.liveUrl, external: true });
+    return {
+      text: `${p.name} (${p.status}) — ${p.summary}${p.metricsSummary ? ` Verified highlight: ${p.metricsSummary}.` : ""} Note: ${p.limitationNote}`,
+      links,
+    };
   }
 
   // Resume / Contact / Hiring
-  if (/(resume|cv|pdf|hire|hiring|job|role|intern|availab|contact|email|reach)/.test(q)) {
+  if (/(resume|cv|pdf|hire|hiring|job|role|intern\b|availab|contact|email|reach)/.test(q)) {
     return {
       text: `${identity.fullName} is a ${identity.degree} undergraduate at ${identity.university} (${identity.educationPeriod}), open to Software Engineering, Full-Stack, Applied AI, and Creative Engineering internships and entry-level roles. Email directly at ${identity.email} or grab the 1-page ATS PDF.`,
       links: [
@@ -76,7 +82,7 @@ function answerQuery(raw: string): Omit<GuideReply, "role"> {
 
   // Skills / Tech stack match
   const matchedSkills = skillNetwork.filter(
-    (s) => q.includes(s.name.toLowerCase()) || q.includes(s.id) || q.includes(s.category.toLowerCase()),
+    (s) => q.includes(s.name.toLowerCase()) || (s.id.length > 2 && q.includes(s.id)) || q.includes(s.category.toLowerCase()),
   );
   if (matchedSkills.length > 0 || /(skill|stack|tech|language|webgl|shader|python|typescript|react|electron|pyqt)/.test(q)) {
     const picked = matchedSkills[0];

@@ -12,7 +12,7 @@ export const identity = {
   roles: "Software Engineering · Full-Stack Development · Applied AI",
   tagline: ["ENGINEERING", "THE", "UNEXPECTED."],
   intro:
-    "I design and ship full-stack web applications, native Windows desktop tools, real-time audio/AI companions, and reproducible computer vision systems—pairing deterministic engineering with tactile interactive interfaces.",
+    "I build full-stack web apps, native Windows tools and real-time AI companions. My work spans audio, reproducible computer vision and interactive graphics.",
   aboutPhilosophy:
     "Software should feel effortless on the surface because the underlying state, persistence, and failure paths were treated seriously. Across desktop applications in Python/PyQt6 and Electron, full-stack TypeScript systems, and applied ML pipelines, I favor measurable benchmarks, clean local-first fallbacks, and honest engineering boundaries over inflated claims.",
   academicProfile:
@@ -455,4 +455,11 @@ export const githubSnapshot: GitHubRepoItem[] = [
     htmlUrl: "https://github.com/MauryaKandula/MauryaKandula",
     updatedAt: "2026-11-10",
   },
+];
+
+// Release dates are the published_at UTC dates of the linked GitHub tags.
+export const milestones = [
+  { date: identity.educationPeriod, title: identity.degree, detail: identity.university, href: "/resume" },
+  { date: "05 Nov 2026", title: "CyberNotes v2.1.0", detail: "Windows release", href: "/work/cyber-notes" },
+  { date: "06 Nov 2026", title: "Angel X v1.0.0", detail: "Windows and Linux release", href: "/work/angel-x" },
 ];

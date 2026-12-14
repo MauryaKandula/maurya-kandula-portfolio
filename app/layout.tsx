@@ -10,6 +10,7 @@ const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", displ
 const baseUrl = SITE_URL.replace(/\/+$/, "");
 
 export const metadata: Metadata = {
+  alternates: { canonical: baseUrl + "/" },
   metadataBase: new URL(baseUrl),
   title: {
     default: "Maurya Kandula — Software Engineering · Full-Stack · Applied AI",
@@ -35,7 +36,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    url: baseUrl,
+    url: baseUrl + "/",
     siteName: "MAURYA / ZERO — Maurya Kandula",
     title: "Maurya Kandula — Software Engineering · Full-Stack · Applied AI",
     description:
@@ -57,7 +58,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: "#020617", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#020616", colorScheme: "dark" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

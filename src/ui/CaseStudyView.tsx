@@ -1,11 +1,17 @@
 "use client";
 import Link from "next/link";
-import { caseStudies, caseStudySlugs, type CaseStudy } from "@/content";
+import { projects, caseStudies, caseStudySlugs, type CaseStudy } from "@/content";
 import ArchitectureDiagram from "./ArchitectureDiagram";
 import MagneticLink from "./MagneticLink";
 import ProjectPreview from "./previews/ProjectPreview";
 
 export default function CaseStudyView({ study }: { study: CaseStudy }) {
+  const stack = (tech: string) => tech.replace(/\s+\d+.*$/, "").replace(" WAL", "").replace(" YuNet", "");
+  const current = projects.find(p => p.slug === study.slug)?.stack.map(stack) ?? [];
+  const related = projects.filter(p => p.hasCaseStudy && p.slug !== study.slug)
+    .map(p => ({ p, shared: p.stack.map(stack).filter(t => current.includes(t)) }))
+    .filter(item => item.shared.length)
+    .sort((a, b) => b.shared.length - a.shared.length).slice(0, 2);
   const idx = caseStudySlugs.indexOf(study.slug);
   const prevSlug = idx > 0 ? caseStudySlugs[idx - 1] : null;
   const nextSlug = idx >= 0 && idx < caseStudySlugs.length - 1 ? caseStudySlugs[idx + 1] : null;
@@ -170,7 +176,7 @@ export default function CaseStudyView({ study }: { study: CaseStudy }) {
             <figure key={a.label} className="asset-card">
               {a.src ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={a.src} alt={`${study.title} — ${a.label}`} loading="lazy" />
+                <img referrerPolicy="no-referrer" src={a.src} alt={`${study.title} — ${a.label}`} loading="lazy" />
               ) : null}
               <figcaption>
                 <strong>{a.label}</strong>
@@ -200,6 +206,15 @@ export default function CaseStudyView({ study }: { study: CaseStudy }) {
           </ul>
         </div>
       </section>
+
+      {related.length > 0 && <section className="case-section" aria-labelledby="related">
+        <h2 id="related">Related engineering work</h2>
+        <div className="strengths-grid">
+          {related.map(({ p, shared }) => <Link key={p.slug} className="strength-card" href={`/work/${p.slug}`}>
+            <h3>{p.name} ↗</h3><p>Also built with {shared.join(" · ")}</p>
+          </Link>)}
+        </div>
+      </section>}
 
       {/* Case Study Pagination */}
       <nav className="case-pager" aria-label="Case study pagination">

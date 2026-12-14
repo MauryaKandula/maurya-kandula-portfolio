@@ -39,9 +39,15 @@ jobs:
       - name: Build Static Export for GitHub Pages
         env:
           STATIC_EXPORT: "true"
-          NEXT_PUBLIC_BASE_PATH: "/maurya-kandula-portfolio"
-          NEXT_PUBLIC_SITE_URL: "https://mauryakandula.github.io/maurya-kandula-portfolio"
-        run: npm run build
+          NEXT_PUBLIC_SITE_URL: ${{ vars.PORTFOLIO_ORIGIN || 'https://mauryakandula.github.io/maurya-kandula-portfolio' }}
+        run: |
+          if [ "$NEXT_PUBLIC_SITE_URL" = "https://mauryakandula.github.io/maurya-kandula-portfolio" ]; then
+            export NEXT_PUBLIC_BASE_PATH="/maurya-kandula-portfolio"
+          else
+            export NEXT_PUBLIC_BASE_PATH=""
+          fi
+          npm run build
+          node scripts/check-export.mjs "$NEXT_PUBLIC_SITE_URL"
 
       - name: Add .nojekyll for Next.js _next assets
         run: touch out/.nojekyll

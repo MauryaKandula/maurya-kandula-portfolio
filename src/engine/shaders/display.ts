@@ -31,7 +31,7 @@ uniform float uLightAngle; uniform float uLightPower; uniform vec3 uAccent;
 vec3 studioEnv(vec3 r){
   float y = r.y;
   vec3 col = mix(vec3(0.002,0.006,0.02), vec3(0.015,0.05,0.14), smoothstep(-0.6,0.9,y));
-  col += vec3(0.25,0.55,1.0) * exp(-pow((y-0.02)*5.5,2.0)) * 0.55;
+  col += vec3(0.25,0.55,1.0) * exp(-pow(abs(y-0.02)*5.5,2.0)) * 0.55;
   float a = atan(r.z, r.x) + uLightAngle;
   float box1 = smoothstep(0.90,0.965,cos(a-0.55)) * smoothstep(0.05,0.35,y) * (1.0-smoothstep(0.75,0.95,y));
   float box2 = smoothstep(0.93,0.985,cos(a+2.3)) * smoothstep(-0.35,0.0,y) * (1.0-smoothstep(0.45,0.75,y));
@@ -53,7 +53,7 @@ export const compositeFrag = /* glsl */ `
 varying vec2 vUv;
 uniform sampler2D uDye; uniform sampler2D uVel;
 uniform vec2 uRes; uniform vec2 uDyeTexel; uniform float uTime;
-uniform float uBloom; uniform float uRefr; uniform float uRefl; uniform float uScroll; uniform vec2 uMono;
+uniform float uBloom; uniform float uRefr; uniform float uRefl; uniform float uScroll; uniform vec2 uMono; uniform float uBackdrop; uniform float uWave;
 ${envGLSL}
 float H(vec2 uv){ vec3 d = texture2D(uDye, uv).rgb; return dot(d, vec3(0.25, 0.5, 0.25)); }
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -61,14 +61,14 @@ float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yz
 vec3 backdrop(vec2 uv, float asp){
   vec2 c = uv - vec2(uMono.x, uMono.y);
   float rr = length(vec2(c.x * asp, c.y));
-  vec3 base = mix(vec3(0.004,0.008,0.022), vec3(0.006,0.03,0.09), smoothstep(1.2, 0.0, rr));
+  vec3 base = mix(vec3(0.004,0.008,0.022), vec3(0.006,0.03,0.09), 1.0 - smoothstep(0.0, 1.2, rr));
   base += vec3(0.0,0.10,0.30) * exp(-rr*rr*5.0) * 0.6;
   // engineering grid: hairlines with perspective-less fade
   vec2 g = vec2(uv.x * asp, uv.y) * 14.0 + vec2(0.0, uScroll * 3.0);
   vec2 f = abs(fract(g) - 0.5);
   float line = max(smoothstep(0.485, 0.5, f.x), smoothstep(0.485, 0.5, f.y));
-  base += vec3(0.25,0.55,0.95) * line * 0.07 * smoothstep(1.4, 0.2, rr);
-  return base;
+  base += vec3(0.25,0.55,0.95) * line * 0.07 * (1.0 - smoothstep(0.2, 1.4, rr));
+  return base * uBackdrop;
 }
 
 void main(){
@@ -89,7 +89,7 @@ void main(){
   bg.b = backdrop(uv + off * 1.03, asp).b;
 
   // liquid-metal film shading
-  float cover = smoothstep(0.015, 0.4, h);
+  float cover = smoothstep(0.012, 0.32, h);
   vec3 R = normalize(vec3(n.xy * 3.2, 0.55));
   vec3 env = studioEnv(R);
   float ndv = clamp(n.z, 0.0, 1.0);
@@ -98,21 +98,33 @@ void main(){
   vec3 film = env * (0.25 + 0.75 * fres) * vec3(0.8, 0.92, 1.0);
   film += tint * (0.05 + 0.14 * h);
   float gm = length(g);
-  film += vec3(0.7,0.95,1.0) * smoothstep(0.004, 0.05, gm) * 0.45 * uRefl; // crisp specular rims on ridges
+  film += vec3(0.7,0.95,1.0) * smoothstep(0.004, 0.048, gm) * 0.52 * uRefl; // crisp specular rims on ridges
   film += vec3(0.0,0.6,1.0) * clamp(speed * 0.004, 0.0, 0.5) * cover; // kinetic energy shimmer
   vec3 col = mix(bg, film / (1.0 + film * 0.6), cover * 0.9);
 
+  // A grazing caustic follows the sculpture. The dye gradient refracts its
+  // edges, keeping a quiet waterline even when the field has settled.
+  vec2 q = (uv - uMono + clamp(off, -0.06, 0.06) * 0.38) * vec2(asp, 1.0);
+  float phase = uTime * 0.21 + uScroll * 3.0;
+  float fold = sin(4.4*q.x + phase) * 0.08 + 0.034*sin(8.5*q.x - phase);
+  float crest = q.y + 0.22 - 0.34*q.x - fold;
+  float seam = crest + 0.04*sin(5.0*q.x + 3.0*q.y + phase) - 0.016;
+  float glow = exp(-abs(crest)*13.0);
+  float edge = exp(-abs(seam)*105.0) + 0.55*exp(-abs(crest)*220.0);
+  float focus = mix(0.45, 1.0, smoothstep(0.6,1.4,asp)) * exp(-q.x*q.x*4.0) * (1.0 - 0.68*cover);
+  col += (vec3(0.0,0.16,0.53)*glow + vec3(0.06,0.52,0.97)*edge) * uWave * focus;
+
   // multi-scale bloom taken straight from the fluid thickness field
   vec3 bl = vec3(0.0);
-  for (int i = 0; i < 8; i++) {
-    float a = float(i) * 0.785398;
+  for (int i = 0; i < 6; i++) {
+    float a = float(i) * 1.047198;
     vec2 d = vec2(cos(a), sin(a));
     bl += texture2D(uDye, uv + d * uDyeTexel * 7.0).rgb + texture2D(uDye, uv + d * uDyeTexel * 18.0).rgb * 0.7;
   }
-  col += bl / 8.0 * vec3(0.10,0.42,0.9) * uBloom * 0.55;
+  col += bl / 6.0 * vec3(0.10,0.42,0.9) * uBloom * 0.55;
 
   // vignette, grain, soft tone shaping
-  float vig = smoothstep(1.25, 0.25, length((uv - 0.5) * vec2(asp * 0.8, 1.0)));
+  float vig = 1.0 - smoothstep(0.25, 1.25, length((uv - 0.5) * vec2(asp * 0.8, 1.0)));
   col *= mix(0.55, 1.0, vig);
   col += (hash12(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * (1.5 / 255.0);
   col = col / (1.0 + col * 0.35);
@@ -148,7 +160,7 @@ float dispField(vec3 p, vec3 n0, float t){
   d += exp(-dot(dp, dp) * 1.9) * uPointerForce * 0.075 * (0.65 + 0.35 * snoise(p * 2.0 + uTime));
   float r = length(p.xy - uClick.xy);
   float front = uClick.z * 2.6;
-  float w = sin((r - front) * 10.0) * exp(-pow((r - front) * 2.4, 2.0)) * exp(-uClick.z * 1.1);
+  float w = sin((r - front) * 10.0) * exp(-pow(abs(r - front) * 2.4, 2.0)) * exp(-uClick.z * 1.1);
   d += w * 0.065 * uRipple * step(0.0, uClick.z);
   return d;
 }
@@ -191,6 +203,10 @@ void main(){
 
   vec2 suv = gl_FragCoord.xy / uRes;
   vec3 seen = texture2D(uDye, suv + N.xy * 0.04 * uRefr).rgb;
+  // Long studio strip reflected across the brushed face, with a cool falloff.
+  float band = dot(R, vec3(0.10, 0.19, 0.0)) + dot(vWorldPos.xy, vec2(-0.063, 0.195)) + 0.10 + 0.13*sin(uTime*0.24);
+  float strip = exp(-band*band*85.0) + 0.65*exp(-abs(band-0.05)*65.0);
+  metal += vec3(0.14,0.29,0.49) * strip * (1.0-aa) * uRefl * uLightPower;
   metal += seen * vec3(0.5, 0.9, 1.4) * 0.45 * pow(1.0 - ndv, 1.5) * uRefr;
 
   vec3 irid = 0.5 + 0.5 * cos(6.2831 * (vec3(0.55, 0.65, 0.8) + ndv * 0.9 + vDisp * 2.0));

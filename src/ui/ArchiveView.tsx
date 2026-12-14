@@ -1,6 +1,7 @@
 "use client";
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ARCHIVE_CATEGORIES, projects, type ArchiveCategory, type ProjectStatus } from "@/content";
 import MagneticLink from "./MagneticLink";
 import MoreToCome from "./MoreToCome";
@@ -33,7 +34,16 @@ const TECH_OPTIONS = [
   "Colyseus",
 ];
 
+function ArchiveRoute() {
+  const search = useSearchParams();
+  return <ArchiveContent key={search.get("show")} />;
+}
+
 export default function ArchiveView() {
+  return <Suspense fallback={<ArchiveContent />}><ArchiveRoute /></Suspense>;
+}
+
+function ArchiveContent() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<ArchiveCategory>("All");
   const [statusFilter, setStatusFilter] = useState<"All" | ProjectStatus>("All");
@@ -164,7 +174,7 @@ export default function ArchiveView() {
             {filtered.map((p) => {
               const isOpen = expandedSlug === p.slug;
               return (
-                <article key={p.slug} className="archive-card">
+                <article key={p.slug} id={p.slug} className="archive-card">
                   <div className="exhibit-meta">
                     <span className="status-pill">{p.status}</span>
                     <span className="mono muted-tag">{p.categories.join(" · ")}</span>

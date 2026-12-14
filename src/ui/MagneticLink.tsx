@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { usePortfolioMode } from "./ModeContext";
 import { onTick } from "@/engine/clock";
 import { MOTION } from "@/engine/motionConfig";
 import { Spring } from "@/engine/spring";
@@ -23,15 +24,20 @@ export default function MagneticLink({
   children,
   ...rest
 }: Props) {
+  const { immersive, reduced } = usePortfolioMode();
   const ref = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || !magnetic || !window.matchMedia("(pointer: fine)").matches) return;
+    if (!el || !immersive || reduced || !magnetic || !window.matchMedia("(pointer: fine)").matches) return;
     const M = MOTION.magnetic;
     const sx = new Spring(0, 0, M.k, M.c);
     const sy = new Spring(0, 0, M.k, M.c);
+    let visible = false;
+    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }, { rootMargin: "48px" });
+    observer.observe(el);
     const off = onTick((dt) => {
+      if (!visible || (!state.pointer.seen && !el.style.translate)) return;
       const r = el.getBoundingClientRect();
       const p = state.pointer;
       const cx = r.left + r.width / 2;
@@ -44,13 +50,13 @@ export default function MagneticLink({
       const x = sx.step(dt);
       const y = sy.step(dt);
       if (Math.abs(x) + Math.abs(y) > 0.02 || sx.v !== 0) {
-        el.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
-      } else if (el.style.transform) {
-        el.style.transform = "";
+        el.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`;
+      } else if (el.style.translate) {
+        el.style.translate = "";
       }
     }, 15);
-    return off;
-  }, [magnetic]);
+    return () => { observer.disconnect(); off(); el.style.translate = ""; };
+  }, [magnetic, immersive, reduced]);
 
   const cls = `btn ${primary ? "btn-primary" : ""} ${className}`.trim();
   const isInternalRoute = href.startsWith("/") && !href.endsWith(".pdf");

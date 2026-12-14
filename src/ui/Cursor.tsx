@@ -1,48 +1,84 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { onTick } from "@/engine/clock";
-import { MOTION } from "@/engine/motionConfig";
-import { Spring } from "@/engine/spring";
-import { state } from "@/engine/state";
+import { params } from "@/engine/params";
 
-/** Context-sensitive cursor: ring + dot on a shared spring system; label comes from [data-cursor] under the pointer. */
 export default function Cursor() {
-  const ring = useRef<HTMLDivElement>(null);
-  const dot = useRef<HTMLDivElement>(null);
-  const label = useRef<HTMLSpanElement>(null);
-
+  const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const fine = window.matchMedia("(pointer: fine)").matches;
-    if (!fine) return;
-    document.documentElement.classList.add("has-cursor");
-    const x = new Spring(0, 0, MOTION.cursor.k, MOTION.cursor.c);
-    const y = new Spring(0, 0, MOTION.cursor.k, MOTION.cursor.c);
-    const s = new Spring(1, 1, MOTION.cursor.scaleK, MOTION.cursor.scaleC);
-    let text = "";
-    const over = (e: PointerEvent) => {
-      const t = (e.target as HTMLElement)?.closest?.("[data-cursor]") as HTMLElement | null;
-      text = t?.dataset.cursor ?? "";
-      s.target = text ? 2.3 : 1;
-      ring.current?.classList.toggle("is-active", !!text);
-      if (label.current) label.current.textContent = text;
+    const el = root.current;
+    if (!el) return;
+    const fine = matchMedia("(hover: hover) and (pointer: fine)");
+    const html = document.documentElement;
+    const core = el.querySelector("b")!;
+    const ripple = el.querySelector("span")!;
+    const trail = Array.from(el.querySelectorAll("i"), node => ({ node, x: 0, y: 0 }));
+    const place = (node: HTMLElement, x: number, y: number, scale = 1) => {
+      node.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%) scale(${scale})`;
     };
-    window.addEventListener("pointerover", over, { passive: true });
-    const off = onTick((dt) => {
-      const p = state.pointer;
-      if (!p.seen) { ring.current!.style.opacity = "0"; dot.current!.style.opacity = "0"; return; }
-      ring.current!.style.opacity = "1"; dot.current!.style.opacity = "1";
-      x.target = p.px; y.target = p.py;
-      const sc = s.step(dt) * (p.down ? 0.78 : 1);
-      ring.current!.style.transform = `translate3d(${x.step(dt)}px,${y.step(dt)}px,0) translate(-50%,-50%) scale(${sc})`;
-      dot.current!.style.transform = `translate3d(${p.px}px,${p.py}px,0) translate(-50%,-50%)`;
+    let visible = false, x = 0, y = 0, rx = 0, ry = 0, age = Infinity, moving = false;
+    const hide = () => {
+      visible = false;
+      age = Infinity;
+      ripple.style.opacity = "0";
+      html.classList.remove("has-cursor");
+    };
+    const move = (e: PointerEvent) => {
+      const target = e.target;
+      if (!fine.matches || e.pointerType !== "mouse" || !(target instanceof Element)
+        || target.closest("input,textarea,select,dialog,[contenteditable],.pv-ink-pad")
+        || (e.buttons && !window.getSelection()?.isCollapsed)) return hide();
+      x = e.clientX;
+      y = e.clientY;
+      place(core, x, y);
+      if (!visible) {
+        for (const dot of trail) { dot.x = x; dot.y = y; place(dot.node, x, y); }
+        html.classList.add("has-cursor");
+        visible = true;
+      }
+      el.classList.toggle("is-link", !!target.closest("a,button,summary,[role=button],.arch-svg g[transform]"));
+      el.classList.toggle("is-preview", !!target.closest(".pv-shell,.lab-card"));
+      moving = true;
+    };
+    const press = (e: PointerEvent) => {
+      move(e);
+      if (visible) { rx = x; ry = y; age = 0; }
+    };
+    const off = onTick(dt => {
+      if (!visible) return;
+      const { trailMs, rippleMs } = params.animation;
+      if (moving) {
+        const k = 1 - Math.exp(-dt * 1000 * trail.length / trailMs);
+        let tx = x, ty = y;
+        for (const dot of trail) {
+          dot.x += (tx - dot.x) * k;
+          dot.y += (ty - dot.y) * k;
+          place(dot.node, dot.x, dot.y);
+          tx = dot.x; ty = dot.y;
+        }
+        moving = Math.abs(tx - x) + Math.abs(ty - y) > 0.2;
+      }
+      if (age < 1) {
+        age = Math.min(1, age + dt * 1000 / rippleMs);
+        place(ripple, rx, ry, 1 - (1 - age) ** 3);
+        ripple.style.opacity = String((1 - age) ** 2);
+      }
     }, 20);
-    return () => { off(); window.removeEventListener("pointerover", over); document.documentElement.classList.remove("has-cursor"); };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerover", move);
+    window.addEventListener("pointerdown", press);
+    window.addEventListener("blur", hide);
+    html.addEventListener("pointerleave", hide);
+    fine.addEventListener("change", hide);
+    return () => {
+      hide(); off();
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerover", move);
+      window.removeEventListener("pointerdown", press);
+      window.removeEventListener("blur", hide);
+      html.removeEventListener("pointerleave", hide);
+      fine.removeEventListener("change", hide);
+    };
   }, []);
-
-  return (
-    <>
-      <div ref={ring} className="cursor-ring" aria-hidden="true"><span ref={label} /></div>
-      <div ref={dot} className="cursor-dot" aria-hidden="true" />
-    </>
-  );
+  return <div ref={root} aria-hidden="true" className="pulse-cursor"><i /><i /><i /><i /><i /><b /><span /></div>;
 }

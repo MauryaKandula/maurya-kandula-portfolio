@@ -35,10 +35,16 @@ export function useTextDistortion(root: React.RefObject<HTMLElement | null>, ena
         return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
       });
     };
-    measure();
+    let visible = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) measure();
+    });
+    observer.observe(el);
     window.addEventListener("resize", measure);
     let lx = state.pointer.px, ly = state.pointer.py, vx = 0, vy = 0, n = 0;
     rafOff.current = onTick((dt) => {
+      if (!visible) return;
       if (++n % 20 === 0) measure();
       const p = state.pointer;
       vx += ((p.px - lx) / dt - vx) * Math.min(1, dt * 8);
@@ -54,6 +60,6 @@ export function useTextDistortion(root: React.RefObject<HTMLElement | null>, ena
         if (Math.abs(x) + Math.abs(y) + Math.abs(k) > 0.01 || sx[i].v !== 0) chars[i].style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) skewX(${k.toFixed(2)}deg)`;
       }
     }, 10);
-    return () => { window.removeEventListener("resize", measure); rafOff.current?.(); chars.forEach((c) => (c.style.transform = "")); };
+    return () => { observer.disconnect(); window.removeEventListener("resize", measure); rafOff.current?.(); chars.forEach((c) => (c.style.transform = "")); };
   }, [root, enabled]);
 }
