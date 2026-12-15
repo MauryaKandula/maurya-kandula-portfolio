@@ -30,6 +30,7 @@ export const metadata: Metadata = {
     "Three.js",
     "WebGL",
   ],
+  referrer: "no-referrer",
   authors: [{ name: "Kandula Paul Saketh Maurya", url: "https://github.com/MauryaKandula" }],
   icons: {
     icon: withBase("/favicon.svg"),

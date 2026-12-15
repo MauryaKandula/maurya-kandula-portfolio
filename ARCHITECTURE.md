@@ -28,3 +28,5 @@ public/third-party-notices.txt retains the font and noise licences from google/f
 HomeView owns one scoped GSAP timeline for the sculpture and text. The composite adds refracted shafts and sparse motes in the existing pass. The rotation control feeds a separate damped spring. The chapter rail reads actual document offsets. Frontier uses self-contained synthetic data and the public project list.
 
 Soundings replaces the six-chord V8 arrangement with eight overlapping voicings above D2, a custom harmonic wavetable, detuned pairs, a depth-dependent low-pass filter and a short stereo impulse generated on activation. No recorded material. The optional mz-auto preference only resumes on a positive browser policy check. Terminal commands use a fixed local vocabulary with no interpreter or subprocess.
+
+Static export hardening uses scripts/secure-export.mjs after path normalization. Each HTML page receives a CSP with hashes of its own inline Next bootstrap scripts. GSAP inline styles remain allowed. scripts/check-export.mjs verifies hash coverage and absence of remote image embeds. Server-only headers are not claimed as Pages protections.

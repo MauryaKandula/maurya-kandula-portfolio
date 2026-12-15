@@ -26,7 +26,14 @@ export default function GitHubFeed() {
         if (raw) {
           const parsed = JSON.parse(raw) as CachedPayload;
           if (Date.now() - parsed.fetchedAt < CACHE_TTL_MS && Array.isArray(parsed.items) && parsed.items.length > 0) {
-            setRepos(parsed.items);
+            const verified = new Map(githubSnapshot.map(repo => [repo.name, repo]));
+            const items = parsed.items.flatMap(item => {
+              const baseline = verified.get(item?.name);
+              return baseline && typeof item.updatedAt === "string"
+                ? [{ ...baseline, updatedAt: item.updatedAt.slice(0, 10) }] : [];
+            });
+            if (!items.length) throw new Error("Invalid repository cache");
+            setRepos(items);
             setSourceNote("cached");
             return;
           }

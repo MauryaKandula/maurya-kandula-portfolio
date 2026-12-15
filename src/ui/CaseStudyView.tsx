@@ -175,8 +175,7 @@ export default function CaseStudyView({ study }: { study: CaseStudy }) {
           {study.visualAssets.map((a) => (
             <figure key={a.label} className="asset-card">
               {a.src ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img referrerPolicy="no-referrer" src={a.src} alt={`${study.title} — ${a.label}`} loading="lazy" />
+                <a href={a.src} target="_blank" rel="noopener noreferrer" className="btn">View repository asset ↗</a>
               ) : null}
               <figcaption>
                 <strong>{a.label}</strong>

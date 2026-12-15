@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 const site = new URL(process.argv[2] || "https://mauryakandula.github.io/maurya-kandula-portfolio");
 const base = site.pathname.replace(/\/$/, "");
 const root = site.origin + base;
@@ -16,6 +17,13 @@ const excluded = [...inventory.matchAll(/^\| \*\*([^*]+)\*\*/gm)]
 for (const url of urls) {
   assert(url.startsWith(root + "/"), url);
   const html = readFileSync(join("out", url.slice(root.length), "index.html"), "utf8");
+  const policy = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/)?.[1];
+  assert(policy && html.indexOf("Content-Security-Policy") < html.indexOf("<script"), "CSP must precede scripts");
+  assert(!/script-src[^;]*(?:unsafe-inline|unsafe-eval)/.test(policy));
+  for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (!/\bsrc\s*=/.test(attrs) && body) assert(policy.includes(createHash("sha256").update(body).digest("base64")), "Missing script hash");
+  }
+  assert(!/<img[^>]+src="https?:\/\//.test(html), "Unexpected embedded remote artwork");
   for (const tag of ['rel="canonical" href="' + url + '"', 'property="og:url" content="' + url + '"',
     'property="og:image" content="' + root + '/og-image.png"']) {
     if (!html.includes(tag)) failures.add(url + " missing " + tag);
