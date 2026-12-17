@@ -2,9 +2,7 @@
 .hero { position: relative; }
 .hero h1:focus { outline: none; }
 .entry { display: none; }
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  [data-mode="pending"] .hero-content { visibility: hidden; }
-}
+.hero .name { text-transform: uppercase; }
 [data-diving] .hero { background: none; }
 [data-diving] .hero-content, [data-diving] .inspection { pointer-events: none; }
 [data-diving] .entry {

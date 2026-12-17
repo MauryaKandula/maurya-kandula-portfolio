@@ -129,11 +129,14 @@ export default function Tools() {
       if (e.target instanceof Element && e.target.closest(".silent,.entry-sound,.mode-toggle,.tools,input,textarea,[contenteditable]")) return;
       attempt();
     };
-    queueMicrotask(() => { if (active) attempt(); });
+    const visible = () => { if (active && !document.hidden) attempt(); };
+    queueMicrotask(visible);
+    document.addEventListener("visibilitychange", visible);
     window.addEventListener("click", gesture, true);
     window.addEventListener("keydown", gesture, true);
     return () => {
       active = false;
+      document.removeEventListener("visibilitychange", visible);
       window.removeEventListener("click", gesture, true);
       window.removeEventListener("keydown", gesture, true);
     };

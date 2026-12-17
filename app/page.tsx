@@ -7,10 +7,10 @@ export default function Page() {
     "@context": "https://schema.org", "@type": "ProfilePage", url: SITE_URL + "/",
     isPartOf: {
       "@type": "WebSite", "@id": SITE_URL + "/#website", url: SITE_URL + "/",
-      name: "Maurya Kandula", alternateName: "MAURYA / ZERO",
+      name: identity.name, alternateName: "MAURYA / ZERO",
     },
     mainEntity: {
-      "@type": "Person", "@id": SITE_URL + "/#maurya", name: "Maurya Kandula",
+      "@type": "Person", "@id": SITE_URL + "/#maurya", name: identity.name,
       alternateName: identity.fullName, url: SITE_URL + "/", sameAs: [identity.github],
       affiliation: { "@type": "CollegeOrUniversity", name: identity.university },
       knowsAbout: ["Software engineering", "Full-stack development", "Applied AI", "WebGL"],

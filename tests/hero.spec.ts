@@ -93,7 +93,7 @@ test.describe("immersive desktop & 3D MK scroll rotation", () => {
 
   test("interactive skills network, More-to-Come section, and Engineer Mode parity", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("MAURYA KANDULA");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/Maurya Kandula/i);
     await expect(page.getByText("THE NEXT BUILD IS ALREADY TAKING SHAPE.")).toBeVisible();
     await expect(page.getByText("MORE PROJECTS IN DEVELOPMENT.")).toBeVisible();
 

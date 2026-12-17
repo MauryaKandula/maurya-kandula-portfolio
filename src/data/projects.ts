@@ -3,7 +3,7 @@ import { ARCHIVE_CATEGORIES, type GitHubRepoItem, type ProjectEntry, type SkillG
 export { ARCHIVE_CATEGORIES };
 
 export const identity = {
-  name: "MAURYA KANDULA",
+  name: "Maurya Kandula",
   fullName: "Kandula Paul Saketh Maurya",
   degree: "B.Tech Computer Science and Engineering",
   university: "Andhra University (AU Vizag)",
@@ -12,7 +12,7 @@ export const identity = {
   roles: "Software Engineering · Full-Stack Development · Applied AI",
   tagline: ["ENGINEERING", "THE", "UNEXPECTED."],
   intro:
-    "I build full-stack web apps, native Windows tools and real-time AI companions. My work spans audio, reproducible computer vision and interactive graphics.",
+    "I’m Maurya Kandula, a computer science student at Andhra University. I build full-stack web apps, native Windows tools and real-time AI companions.",
   aboutPhilosophy:
     "Software should feel effortless on the surface because the underlying state, persistence, and failure paths were treated seriously. Across desktop applications in Python/PyQt6 and Electron, full-stack TypeScript systems, and applied ML pipelines, I favor measurable benchmarks, clean local-first fallbacks, and honest engineering boundaries over inflated claims.",
   academicProfile:

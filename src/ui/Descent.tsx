@@ -41,8 +41,8 @@ export function useDescent(root: RefObject<HTMLElement | null>, enabled: boolean
           .call(() => {
             if (!skipping) el.setAttribute("data-emerging", "true");
           }, [], time * 0.64)
-          .fromTo(".hero-content", { autoAlpha: 0 }, { autoAlpha: 1, duration: time * 0.14 }, time * 0.62)
-          .fromTo(".name", { opacity: 0, letterSpacing: "0.42em" },
+          .fromTo(".tagline", { autoAlpha: 0 }, { autoAlpha: 1, duration: time * 0.14 }, time * 0.62)
+          .fromTo(".name", { opacity: 0.85, letterSpacing: "0.32em" },
             { opacity: 1, letterSpacing: "0.26em", duration: time * 0.22 }, time * 0.62)
           .fromTo(".tl", { y: 30, clipPath: "inset(0 0 100% 0)" },
             { y: 0, clipPath: "inset(0 0 0% 0)", duration: time * 0.27, stagger: time * 0.03,
