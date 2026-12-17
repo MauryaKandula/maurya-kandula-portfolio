@@ -1,6 +1,6 @@
 # MAURYA / ZERO — Design System (V12 ABYSS INFINITY)
 
-Design reference: Stitch project `12660486894044069897` (`NEON // BLUE`, Direction D / D2 NEURAL FLUID, plus D2 case study hierarchy), evolved into **ABYSS INFINITY** — an underwater engineering universe pairing midnight-blue volumetric ocean depth with liquid-titanium precision.
+Design reference: Stitch project `12660486894044069897` (`NEON // BLUE`, Direction D / D2 NEURAL FLUID IMMERSIVE `node_13297492184206729874`, design system `assets/canvas_node_node_986086305829663778`, plus D2 case studies), evolved into **V12.5 ABYSS DESCENT** — an underwater engineering universe pairing midnight-blue volumetric ocean depth with smoked obsidian-titanium precision and open-water architectural hairlines.
 
 ## Palette & Typography
 - Surfaces: Abyss Black `#01040C` / `#020616`, Midnight Ocean `#020B1D`, Deep Water `#031A38`, Hairline `#2A3043`

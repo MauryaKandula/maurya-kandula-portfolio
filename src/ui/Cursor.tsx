@@ -27,7 +27,7 @@ function resolveMark(target: Element, e: PointerEvent, overMesh: () => boolean):
   if (target.closest("a,button:not(.mk-hold),summary,[role=button]")) return "link";
   if (target.closest(".flag-rail")) return e.buttons ? "grabbing" : "horizontal";
   if (target.closest(".entry")) return "loading";
-  if (target.closest(".pv-shell,.lab-card,.archive-card,.exhibit-card")) return "inspect";
+  if (target.closest(".pv-shell,.lab-card,.archive-card,.exhibit-card,.lab-teaser-grid,.secondary-grid")) return "inspect";
   const d = state.sculpture;
   if (state.intro >= .96 && !target.closest(".flagships,.ask-root,.mobile-drawer") &&
     e.clientX >= d.left && e.clientX <= d.left+d.width && e.clientY >= d.top && e.clientY <= d.top+d.height &&

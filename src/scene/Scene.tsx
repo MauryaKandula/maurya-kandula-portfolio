@@ -193,7 +193,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     const pS = state.scroll.smooth;
     const move = P.camera.movement;
     const intro = state.intro;
-    const introE = smooth(Math.max(0, Math.min(1, (intro - 0.42) / 0.46)));
+    const introE = smooth(Math.max(0, Math.min(1, (intro - 0.64) / 0.34)));
     const cam = camera as THREE.PerspectiveCamera;
     cam.position.set(
       (ptr.x - 0.5) * MOTION.camera.parallax * move,
@@ -355,8 +355,8 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
       const cx = group.current ? 0.5 + (group.current.position.x / halfW) * 0.5 : 0.74;
       const cy = group.current ? 0.5 + (group.current.position.y / halfH) * 0.5 : 0.50;
       const shardDirs: [number, number][] = [
-        [-2.55, 0.80], [-0.85, 2.05], [-0.15, -1.85],
-        [0.55, 1.90], [2.65, 1.10], [2.35, -1.55],
+        [-1.52, 0.58], [-0.52, 0.98], [-0.16, -0.96],
+        [0.24, 0.94], [1.56, 0.64], [1.42, -0.88],
       ];
       for (let i = 0; i < shardDirs.length; i++) {
         const [ox, oy] = shardDirs[i];
@@ -497,8 +497,8 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     mu.uLightPower.value = lightPower * (1 + 0.08 * Math.sin(springs.current.autoYaw + t * 0.32));
     (mu.uAccent.value as THREE.Color).copy(accent);
 
-    const meshVis = intro > 0.04 && absorption < 0.965;
-    g.visible = intro > 0.04;
+    const meshVis = intro > 0.03 && absorption < 0.90;
+    g.visible = intro > 0.03;
     if (mesh.current) {
       mesh.current.visible = meshVis;
       monoMat.depthWrite = absorption < 0.35;
@@ -514,7 +514,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
       mkMask.current = makeMaskRT(s.velocity.w, s.velocity.h);
     }
     if (!state.reduced) qc.current?.push(dt * 1000);
-    const absorptionPhase = absorption <= 0.02 ? "solid" : absorption >= 0.965 ? "absorbed" : dAbsorb >= 0 ? "eroding" : "reconstructing";
+    const absorptionPhase = absorption <= 0.02 ? "solid" : absorption >= 0.90 ? "absorbed" : dAbsorb >= 0 ? "eroding" : "reconstructing";
     const depthZone = pS < 0.15 ? "SURFACE" : pS < 0.35 ? "TWILIGHT" : pS < 0.60 ? "MIDNIGHT" : pS < 0.85 ? "ABYSS" : "HADAL CORE";
     if (typeof window !== "undefined") {
       window.__MZ__ = {

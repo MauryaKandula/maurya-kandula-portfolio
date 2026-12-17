@@ -5,6 +5,7 @@
 .hero .name { text-transform: uppercase; }
 [data-diving] .hero { background: none; }
 [data-diving] .hero-content, [data-diving] .inspection { pointer-events: none; }
+[data-diving]:not([data-emerging]) .hero-content { opacity: 0; visibility: hidden; }
 [data-diving] .entry {
   display: grid; gap: .85rem; justify-items: center; text-align: center;
   position: absolute; z-index: 4; bottom: max(5rem, 10svh); left: 50%; transform: translateX(-50%);

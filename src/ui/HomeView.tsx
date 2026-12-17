@@ -224,8 +224,9 @@ export default function HomeView() {
           <MagneticLink primary href="/lab" cursor="Open Lab">Open Full Lab (8 Modules) →</MagneticLink>
         </div>
         <div className="lab-teaser-grid">
-          {LAB_HIGHLIGHTS.map((item) => (
+          {LAB_HIGHLIGHTS.map((item, idx) => (
             <Link key={item.slug} href={`/lab#${item.slug}`} className="strength-card reveal" data-cursor="Simulate">
+              <span className="mono lab-idx">0{idx + 1} / SIM</span>
               <h3>{item.title}</h3>
               <p>{item.detail}</p>
             </Link>

@@ -111,18 +111,6 @@ vec3 backdrop(vec2 uv, float asp, float depth){
   float line = max(smoothstep(0.486, 0.5, f.x), smoothstep(0.486, 0.5, f.y));
   base += vec3(0.22, 0.52, 0.92) * line * 0.024 * (1.0 - smoothstep(0.2, 1.35, rr)) * (1.0 - wAby * 0.82);
 
-  // Hadal Core (85-100%): refined central submerged intelligence core behind the final composition
-  if (wHad > 0.001) {
-    vec2 hc = (uv - vec2(0.5, 0.48)) * vec2(asp, 1.0);
-    float hr = length(hc);
-    float angle = atan(hc.y, hc.x);
-    float pulse = 0.82 + 0.18 * sin(uTime * 0.85);
-    float coreGlow = exp(-hr * hr * 16.0) * 0.22 * pulse;
-    float ring1 = exp(-abs(hr - 0.24) * 115.0) * (0.45 + 0.55 * cos(angle * 3.0 + uTime * 0.28));
-    float ring2 = exp(-abs(hr - 0.42) * 130.0) * (0.40 + 0.60 * sin(angle * 2.0 - uTime * 0.19));
-    float ring3 = exp(-abs(hr - 0.64) * 145.0) * 0.35;
-    base += (vec3(0.0, 0.55, 0.95) * coreGlow + vec3(0.04, 0.78, 1.0) * (ring1 * 0.11 + ring2 * 0.075 + ring3 * 0.045)) * wHad;
-  }
   return base * uBackdrop * mix(1.18, 0.48, wAby * (1.0 - 0.35 * wHad));
 }
 
@@ -202,6 +190,21 @@ void main(){
   col += vec3(0.01,0.16,0.32) * lace * uCaustic * (0.44 - wAby * 0.34) * (1.0 - smoothstep(0.15,0.9,uv.y));
   col *= 1.0 - wAby * 0.44;
 
+  // Hadal Core (85-100%): luminous submerged intelligence core radiating out of trench darkness
+  float wHad = smoothstep(0.82, 0.94, depth);
+  if (wHad > 0.001) {
+    vec2 hc = (uv - vec2(0.5, 0.50) + clamp(off, -0.04, 0.04) * 0.18) * vec2(asp, 1.0);
+    float hr = length(hc);
+    float angle = atan(hc.y, hc.x);
+    float pulse = 0.84 + 0.16 * sin(uTime * 0.85);
+    float coreGlow = exp(-hr * hr * 12.0) * 0.52 * pulse;
+    float ray = exp(-hr * 3.8) * pow(0.5 + 0.5 * cos(angle * 6.0 + uTime * 0.15), 4.0) * 0.08;
+    float ring1 = exp(-abs(hr - 0.22) * 110.0) * (0.45 + 0.55 * cos(angle * 3.0 + uTime * 0.28));
+    float ring2 = exp(-abs(hr - 0.38) * 125.0) * (0.40 + 0.60 * sin(angle * 2.0 - uTime * 0.19));
+    float ring3 = exp(-abs(hr - 0.58) * 140.0) * (0.42 + 0.58 * cos(angle * 8.0));
+    col += (vec3(0.0, 0.58, 0.98) * (coreGlow + ray) + vec3(0.06, 0.84, 1.0) * (ring1 * 0.30 + ring2 * 0.21 + ring3 * 0.13)) * wHad * uBackdrop;
+  }
+
   // Transported midnight-blue titanium current from dissolved MK
   if (darkMass > 0.003 || ink.g > 0.003) {
     float massW = smoothstep(0.02, 0.85, darkMass);
@@ -222,6 +225,14 @@ void main(){
     float pixel = clamp(24.0/uRes.y, 0.013, 0.04);
     float dust = (1.0 - smoothstep(0.0, pixel*1.5, length(mote))) * sparkle;
     col += vec3(0.44,0.88,1.0) * dust * uSediment * step(0.70,seed) * (0.34 + sun + depth * 0.85);
+
+    // Foreground parallax marine-snow bokeh layer
+    vec2 grid2 = (q + vec2(0.0, 0.026*uTime + uScroll*1.45)) * 5.5;
+    vec2 cell2 = floor(grid2);
+    float seed2 = hash12(cell2 + 17.3);
+    vec2 mote2 = fract(grid2) - 0.20 - 0.6*vec2(seed2, hash12(cell2+9.1));
+    float bokeh = exp(-dot(mote2, mote2) * 38.0) * (0.55 + 0.45 * sin(seed2 * 28.0 + uTime * 0.55));
+    col += vec3(0.24, 0.78, 1.0) * bokeh * uSediment * step(0.84, seed2) * (0.28 + depth * 0.65);
   }
 
   // Multi-scale bloom from fluid thickness
@@ -328,10 +339,10 @@ uniform float uLiquid; uniform float uScrollDir; uniform float uTime;
 ${noiseGLSL}
 ${erosionGLSL}
 void main(){
-  float eff = clamp(max(uLiquid, 1.0 - vForm), 0.0, 1.0);
+  float eff = clamp(max(uLiquid, (1.0 - vForm) * 0.62), 0.0, 1.0);
   float E = erosionField(vLocalPos, normalize(vNormalL), vVel, uScrollDir, uTime);
-  if (vPart > 0.5 && vPart < 1.5) E = clamp(E + 0.12, 0.0, 1.0);
-  float thr = eff * 1.24 - 0.12;
+  if (vPart > 0.5 && vPart < 1.5) E = clamp(E + 0.03 * (1.0 - eff), 0.0, 1.0);
+  float thr = eff * 1.38 - 0.08;
   float solid = eff <= 0.001 ? 1.0 : smoothstep(thr - 0.11, thr + 0.11, E);
   float activeBand = (eff > 0.01 && eff < 0.99) ? exp(-pow((E - thr) * 8.5, 2.0)) : 0.0;
   float dissolved = 1.0 - solid;
@@ -386,13 +397,13 @@ ${noiseGLSL}
 ${erosionGLSL}
 ${envGLSL}
 void main(){
-  float eff = clamp(max(uLiquid, 1.0 - vForm), 0.0, 1.0);
+  float eff = clamp(max(uLiquid, (1.0 - vForm) * 0.62), 0.0, 1.0);
   float solid = 1.0;
   float meniscus = 0.0;
   if (eff > 0.001) {
     float E = erosionField(vLocalPos, normalize(vNormalL), vVel, uScrollDir, uTime);
-    if (vPart > 0.5 && vPart < 1.5) E = clamp(E + 0.12, 0.0, 1.0);
-    float thr = eff * 1.24 - 0.12;
+    if (vPart > 0.5 && vPart < 1.5) E = clamp(E + 0.03 * (1.0 - eff), 0.0, 1.0);
+    float thr = eff * 1.38 - 0.08;
     solid = smoothstep(thr - 0.11, thr + 0.11, E);
     if (solid < 0.02) discard;
     meniscus = smoothstep(0.02, 0.28, solid) * (1.0 - smoothstep(0.28, 0.65, solid));
@@ -420,6 +431,10 @@ void main(){
   float band = dot(R, vec3(0.10, 0.19, 0.0)) + dot(vWorldPos.xy, vec2(-0.063, 0.195)) + 0.10 + 0.13 * sin(uTime * 0.24);
   float strip = exp(-band * band * 85.0) + 0.65 * exp(-abs(band - 0.05) * 65.0);
   metal += vec3(0.24, 0.48, 0.76) * strip * (1.0 - aa) * uRefl * uLightPower;
+  float aniso = exp(-pow(abs(dot(R, normalize(vec3(0.28, 0.94, 0.18)))) * 6.5, 2.0)) * (1.0 - aa);
+  metal += vec3(0.32, 0.62, 0.92) * aniso * 0.28 * uRefl * uLightPower;
+  float caust = pow(0.5 + 0.5 * sin(vWorldPos.x * 7.5 + uTime * 0.9 + sin(vWorldPos.y * 5.2 - uTime * 0.6)), 6.0);
+  metal += vec3(0.22, 0.78, 1.0) * caust * (1.0 - uDepth * 0.88) * (0.20 + 0.35 * (1.0 - ndv)) * uLightPower;
   metal += seen * vec3(0.45, 0.88, 1.35) * 0.42 * pow(1.0 - ndv, 1.5) * uRefr;
 
   // Post-assembly travelling studio light sweep across MK facets
@@ -450,6 +465,7 @@ void main(){
   metal = mix(metal, waterEdge, meniscus * 0.88);
 
   metal = metal / (1.0 + metal * 0.35);
-  float alpha = eff <= 0.001 ? 1.0 : smoothstep(0.02, 0.22, solid);
+  float meltFade = 1.0 - smoothstep(0.76, 0.89, uLiquid);
+  float alpha = (eff <= 0.001 ? 1.0 : smoothstep(0.02, 0.22, solid)) * meltFade;
   gl_FragColor = vec4(metal, alpha);
 }`;

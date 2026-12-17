@@ -36,20 +36,20 @@ export function useDescent(root: RefObject<HTMLElement | null>, enabled: boolean
         const time = motionDuration(Math.min(params.animation.descent, 3.8));
         tl = gsap.timeline({ onComplete: finish });
         tl.fromTo(state, { intro: 0 }, { intro: 1, duration: time, ease: "none" }, 0)
-          .fromTo(state, { form: 0 }, { form: 1, duration: time * 0.56, ease: "power2.inOut" }, time * 0.06)
-          .call(() => { if (!skipping) signal("assembly"); }, [], time * 0.54)
-          .fromTo(state, { sweep: 0 }, { sweep: 1, duration: time * 0.30, ease: "power1.inOut" }, time * 0.58)
+          .fromTo(state, { form: 0 }, { form: 1, duration: time * 0.50, ease: "power2.inOut" }, time * 0.04)
+          .call(() => { if (!skipping) signal("assembly"); }, [], time * 0.50)
+          .fromTo(state, { sweep: 0 }, { sweep: 1, duration: time * 0.26, ease: "power1.inOut" }, time * 0.52)
           .call(() => {
             if (!skipping) el.setAttribute("data-emerging", "true");
-          }, [], time * 0.58)
-          .fromTo(".tagline", { autoAlpha: 0 }, { autoAlpha: 1, duration: time * 0.14 }, time * 0.58)
+          }, [], time * 0.64)
+          .fromTo(".tagline", { autoAlpha: 0 }, { autoAlpha: 1, duration: time * 0.14 }, time * 0.64)
           .fromTo(".name", { opacity: 0.2, y: 10, letterSpacing: "0.34em" },
-            { opacity: 1, y: 0, letterSpacing: "0.28em", duration: time * 0.24, clearProps: "opacity,transform" }, time * 0.58)
+            { opacity: 1, y: 0, letterSpacing: "0.28em", duration: time * 0.20, clearProps: "opacity,transform" }, time * 0.64)
           .fromTo(".tl", { y: 28, clipPath: "inset(0 0 100% 0)" },
-            { y: 0, clipPath: "inset(0 0 0% 0)", duration: time * 0.26, stagger: time * 0.04,
-              ease: MOTION.heroTypography.ease, clearProps: "clipPath,transform" }, time * 0.60)
+            { y: 0, clipPath: "inset(0 0 0% 0)", duration: time * 0.24, stagger: time * 0.04,
+              ease: MOTION.heroTypography.ease, clearProps: "clipPath,transform" }, time * 0.66)
           .fromTo(".roles, .hero-intro, .hero-cta, .hero-subbar", { y: 12, opacity: 0 },
-            { y: 0, opacity: 1, stagger: time * 0.03, duration: time * 0.18, clearProps: "opacity,transform" }, time * 0.72);
+            { y: 0, opacity: 1, stagger: time * 0.03, duration: time * 0.16, clearProps: "opacity,transform" }, time * 0.76);
       });
     };
     const skip = () => {
