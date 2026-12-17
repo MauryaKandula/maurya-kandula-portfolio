@@ -60,6 +60,8 @@
   .xero-pipeline { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 }
 @media (max-width: 760px) {
+  .xero-stage { gap: 1.05rem; }
+  .xero-tracer { padding: .85rem; gap: .75rem; }
   .xero-prompts, .xero-pillars { display: flex; overflow-x: auto; scroll-snap-type: x proximity; gap: .6rem; padding-bottom: .25rem; }
   .xero-prompts > *, .xero-pillars > * { flex: 0 0 80%; scroll-snap-align: start; }
   .xero-pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
@@ -90,9 +92,11 @@
 .flag-sub { display: block; color:var(--ice); font-size:clamp(.95rem,1.4vw,1.15rem); margin-bottom: .75rem; font-family: var(--f-mono); }
 .pv-dormant { min-height: 210px; display: grid; place-items: center; color: var(--muted); font-size: .78rem; text-align: center; }
 @media (max-width: 960px) {
-  .flagships { margin: .75rem 0 1.4rem; }
-  .flag-slide { grid-template-columns: minmax(0, 1fr); padding: .9rem 4% 1.25rem; }
-  .secondary-strip { margin: 1.15rem 0 .85rem; padding-top: 1rem; }
+  .flagships { margin: .65rem 0 1.1rem; }
+  .flag-nav { padding: .6rem 4%; gap: .4rem; }
+  .flag-progress { display: none; }
+  .flag-slide { grid-template-columns: minmax(0, 1fr); padding: .8rem 4% 1.1rem; }
+  .secondary-strip { margin: 1rem 0 .75rem; padding-top: .85rem; }
 }
 
 /* ---------- Additional Shipped & Research Hairline Strip ---------- */

@@ -461,12 +461,12 @@ html.has-cursor:not(:has(dialog[open])), html.has-cursor:not(:has(dialog[open]))
   .exhibit-card, .more-card, .sknet-layout { grid-template-columns: 1fr; }
   .exhibit-card.is-flipped .exhibit-copy, .exhibit-card.is-flipped .exhibit-preview { order: initial; }
   .sknet-inspector { position: static; }
-  .hero { background: linear-gradient(180deg, transparent 24%, #01051160 40%, #0105118c 73%, transparent); padding-top: calc(min(74px, 14svh) + min(48vw, 24svh) + 1.8rem); padding-bottom: 1.5rem; justify-content: flex-start; min-height: auto; }
+  .hero { background: linear-gradient(180deg, transparent 24%, #01051160 40%, #0105118c 73%, transparent); padding-top: calc(min(74px, 14svh) + min(48vw, 24svh) + 1.8rem); padding-bottom: .9rem; justify-content: flex-start; min-height: auto; }
   .hero .tagline { font-size: clamp(2.45rem, 12.2vw, 4.4rem); }
   .hero-intro { text-shadow: 0 1px 6px #010511; }
   .exhibit-card { grid-template-columns: minmax(0, 1fr); }
   .hero .hint { font-size: .67rem; letter-spacing: .02em; }
-  .block { padding: 1.25rem var(--pad); }
+  .block { padding: 1.05rem var(--pad); }
   .block h2 { margin-bottom: .75rem; }
   .section-head-row { margin-bottom: 1rem; }
   .more-section-slot { margin-top: 1rem; }
@@ -476,7 +476,7 @@ html.has-cursor:not(:has(dialog[open])), html.has-cursor:not(:has(dialog[open]))
   .strength-card, .about-card, .gh-card { padding: .9rem 1rem; }
   .sknet-cats { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .25rem; }
   .sknet-cats > * { flex-shrink: 0; }
-  .sknet-nodes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+  .sknet-nodes { grid-template-columns: none; grid-auto-flow: column; grid-template-rows: repeat(4, auto); grid-auto-columns: minmax(152px, 46%); overflow-x: auto; padding-bottom: .3rem; gap: .45rem; }
   .sknet-node { padding: .52rem .65rem; }
   .sknet-inspector { position: static; padding: 1rem; gap: .65rem; }
   .more-canvas { max-height: 185px; object-fit: cover; }
