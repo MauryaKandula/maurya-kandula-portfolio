@@ -112,6 +112,55 @@
 .secondary-links { display: flex; gap: .85rem; font-family: var(--f-mono); font-size: .74rem; color: var(--cyan); margin-top: .2rem; }
 .secondary-links a:hover { color: #fff; text-decoration: underline; }
 
+/* ---------- Bathymetric Ocean Darkening & Depth Readout ---------- */
+.abyss-veil {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(circle at 50% 35%, rgba(1,4,12,.38), rgba(0,2,8,.92) 78%);
+  opacity: calc(var(--ocean-depth, 0) * 0.48);
+  transition: opacity .12s linear;
+}
+.depth-readout {
+  margin-top: .85rem; writing-mode: vertical-rl; transform: rotate(180deg);
+  font-size: .62rem; letter-spacing: .16em; color: rgba(186,243,255,.72);
+  white-space: nowrap; pointer-events: none;
+}
+[data-mode="immersive"] #lab-preview .strength-card,
+[data-mode="immersive"] #about .about-card,
+[data-mode="immersive"] #github .gh-card {
+  background: linear-gradient(180deg, rgba(186,243,255,.035), rgba(2,6,18,.92) 55%);
+  border-color: rgba(186,243,255,.11);
+}
+
+/* ---------- Maurya's Core DNA ---------- */
+.core-dna { margin-top: 1.5rem; display: grid; gap: .85rem; }
+.core-proof-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: .55rem; padding: .75rem 0; border-block: 1px solid rgba(186,243,255,.14); }
+.core-proof-item { display: grid; gap: .12rem; }
+.core-proof-item strong { font-size: 1.15rem; color: var(--cyan); }
+.core-proof-item span { font-size: .72rem; color: #b7c8e4; }
+.core-tabs { display: flex; flex-wrap: wrap; gap: .4rem; }
+.core-tab { display: inline-flex; align-items: baseline; gap: .4rem; padding: .46rem .8rem; border-radius: 999px; border: 1px solid rgba(186,243,255,.18); background: rgba(5,12,28,.82); color: #b7c8e4; font: 500 .78rem var(--f-display); cursor: pointer; }
+.core-tab span.mono { font-size: .66rem; color: var(--cyan); }
+.core-tab.is-on { border-color: var(--cyan); background: rgba(0,124,255,.26); color: #fff; }
+.core-panel { padding: 1rem 1.15rem; border-radius: 16px; border: 1px solid rgba(0,229,255,.24); background: linear-gradient(145deg, rgba(4,12,30,.92), rgba(2,6,16,.96)); display: grid; gap: .6rem; }
+.core-principle { font-size: .95rem; color: #eef5ff; font-weight: 500; line-height: 1.45; }
+.core-tradeoff { font-size: .86rem; color: #b9cae6; line-height: 1.5; }
+.core-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.core-foot .stack-row { margin-bottom: 0; }
+@media (max-width: 960px) {
+  .core-proof-strip { display: flex; overflow-x: auto; gap: 1.1rem; padding-bottom: .5rem; }
+  .core-proof-item { flex-shrink: 0; }
+  .core-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .25rem; }
+  .core-tab { flex-shrink: 0; }
+}
+
+/* ---------- Per-Project Exhibition Atmosphere ---------- */
+.flag-slide[data-slug="xero"] { background: radial-gradient(ellipse at 85% 20%, rgba(0,229,255,.10), transparent 55%); }
+.flag-slide[data-slug="cyber-notes"] { background: radial-gradient(ellipse at 85% 20%, rgba(0,124,255,.13), transparent 55%); }
+.flag-slide[data-slug="toolforge"] { background: radial-gradient(ellipse at 85% 20%, rgba(56,189,248,.11), transparent 55%); }
+.flag-slide[data-slug="deepguard"] { background: radial-gradient(ellipse at 85% 20%, rgba(14,165,233,.12), transparent 55%); }
+.flag-slide[data-slug="ryft-io"] { background: radial-gradient(ellipse at 85% 20%, rgba(99,102,241,.12), transparent 55%); }
+.flag-slide[data-slug="angel-x"] { background: radial-gradient(ellipse at 85% 20%, rgba(0,180,255,.10), transparent 55%); }
+
 /* MK / Pulse uses independent scale so magnetic and reveal transforms compose. */
 @media (prefers-reduced-motion: no-preference) {
   :where(button, .btn, .nav-glass a, summary, .tool-dialog a, .arch-svg g[role="button"]):not(.mk-hold) {

@@ -41,11 +41,13 @@ export function useDescent(root: RefObject<HTMLElement | null>, enabled: boolean
           .call(() => {
             if (!skipping) el.setAttribute("data-emerging", "true");
           }, [], time * 0.60)
-          .fromTo(".tagline", { autoAlpha: 0 }, { autoAlpha: 1, duration: time * 0.14 }, time * 0.24)
+          .fromTo(".tagline", { autoAlpha: 0 }, { autoAlpha: 1, duration: time * 0.14 }, time * 0.22)
+          .fromTo(".name", { opacity: 0.2, y: 10, letterSpacing: "0.34em" },
+            { opacity: 1, y: 0, letterSpacing: "0.28em", duration: time * 0.24, clearProps: "opacity,transform" }, time * 0.22)
           .fromTo(".tl", { y: 28, clipPath: "inset(0 0 100% 0)" },
-            { y: 0, clipPath: "inset(0 0 0% 0)", duration: time * 0.28, stagger: time * 0.05,
-              ease: MOTION.heroTypography.ease, clearProps: "clipPath,transform" }, time * 0.26)
-          .fromTo(".roles, .hero-tagline-sub, .hero-intro, .hero-cta, .hero-subbar", { y: 12, opacity: 0 },
+            { y: 0, clipPath: "inset(0 0 0% 0)", duration: time * 0.28, stagger: time * 0.04,
+              ease: MOTION.heroTypography.ease, clearProps: "clipPath,transform" }, time * 0.28)
+          .fromTo(".roles, .hero-intro, .hero-cta, .hero-subbar", { y: 12, opacity: 0 },
             { y: 0, opacity: 1, stagger: time * 0.03, duration: time * 0.18, clearProps: "opacity,transform" }, time * 0.64);
       });
     };

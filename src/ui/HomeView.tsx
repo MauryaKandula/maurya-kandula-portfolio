@@ -11,6 +11,7 @@ import { state } from "@/engine/state";
 import { attachOceanPath } from "@/engine/oceanPath";
 import { Encounter, useDescent } from "./Descent";
 import Chapters from "./Chapters";
+import CoreDna from "./CoreDna";
 import Flagships from "./Flagships";
 import Frontier from "./Frontier";
 import GitHubFeed from "./GitHubFeed";
@@ -72,9 +73,11 @@ export default function HomeView() {
       py += (ty - py) * k;
       el.style.setProperty("--px", px.toFixed(4));
       el.style.setProperty("--py", py.toFixed(4));
+      document.documentElement.style.setProperty("--ocean-depth", state.scroll.smooth.toFixed(4));
     }, 50);
     return () => {
       offParallax();
+      document.documentElement.style.removeProperty("--ocean-depth");
       ctx.revert();
     };
   }, [immersive, reduced]);
@@ -83,10 +86,10 @@ export default function HomeView() {
 
   const secondaryBuilds = SECONDARY_SLUGS.map((s) => projects.find((p) => p.slug === s)!).filter(Boolean);
   const resumeHref = withBase(identity.resumePdf);
-  const nameWords = identity.name.toUpperCase().split(" ");
 
   return (
     <main ref={root} className="home-main">
+      {immersive && !reduced && <div className="abyss-veil" aria-hidden="true" />}
       <Chapters />
 
       {/* 01 / SURFACE */}
@@ -95,8 +98,9 @@ export default function HomeView() {
         <div className="hero-inner">
           <div className="hero-content">
             <h1 tabIndex={-1} id="hero-title" ref={title}>
-              <span className="tagline" aria-label={identity.name}>
-                {nameWords.map((w, idx) => (
+              <span className="name">{identity.name}</span>
+              <span className="tagline" aria-label={identity.tagline.join(" ")}>
+                {identity.tagline.map((w, idx) => (
                   <span key={w}>
                     {idx > 0 ? " " : null}
                     <span className="tl">
@@ -106,7 +110,6 @@ export default function HomeView() {
                 ))}
               </span>
             </h1>
-            <p className="hero-tagline-sub mono">{identity.tagline.join(" ")}</p>
             <p className="roles">{identity.roles} — {identity.university}</p>
             <p className="hero-intro">{identity.intro}</p>
             <div className="hero-cta">
@@ -180,10 +183,10 @@ export default function HomeView() {
         </div>
       </section>
 
-      {/* 05 / ENGINEERING DEPTH — FOCUS & INTERACTIVE SKILLS */}
+      {/* 05 / ENGINEERING DEPTH — MAURYA'S CORE & INTERACTIVE SKILLS */}
       <section id="current" className="block strengths-band" aria-labelledby="strengths-h">
         <div className="reveal">
-          <p className="eyebrow">05 / Depth · Engineering Philosophy</p>
+          <p className="eyebrow">05 / Depth · Maurya&apos;s Core</p>
           <h2 id="strengths-h">From desktop tools to real-time AI.</h2>
           <p className="lede">
             I care about the moments when a connection drops, a file changes, or a model gets it wrong. That is where I start designing the fallback.
@@ -191,6 +194,7 @@ export default function HomeView() {
           <nav className="journeys" aria-label="Choose a path">
             {journeys.map(([name, href]) => <Link key={name} href={href}>{name} ↗</Link>)}
           </nav>
+          <CoreDna />
         </div>
         <div className="strengths-grid">
           {coreStrengths.map((s) => (

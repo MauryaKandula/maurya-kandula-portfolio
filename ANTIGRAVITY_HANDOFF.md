@@ -20,16 +20,19 @@
 4. **Soundings & Mobile Art Direction (`src/engine/sound.ts`, `app/globals.css`, `app/ocean.css`)**:
    - Added `"dissolve"`, `"reconstruct"`, and `"slide"` cues plus a subtle 3-note crystalline motif (`D4 -> A4 -> E5`).
    - Converted dense mobile card grids into horizontal snap rails and tightened `Ask Maurya` mobile FAB clearance (`overlapsCta: false`), cutting `390×844` height from `23,625px` to `10,749px` (`-54.5%`) with zero horizontal overflow across `320px`–`2560px`.
-5. **V12.1 3D Depth, Wide Desktop & Horizontal Peek**:
-   - Widened desktop/ultrawide containers (`min(1760px, 94vw)`), added single-clock `--px/--py` 3D depth parallax & GSAP scroll depth, added sonar datum arcs & intro cyan signal rim, upgraded `Flagships.tsx` with `88%` desktop peeking slides + progress bar, and aligned XERO OS's 7-layer conduit with canonical D-Bus/Polkit boundaries.
+6. **V13 ABYSS CORE (Sculpted MK, Fluid Intro, Deep Ocean Bathymetry & Core DNA)**:
+   - Upgraded `monogramGeometry.ts` & `display.ts` with a 3-part sculpted cyber-titanium `MK` (`aPart`: chamfered body `0`, inlaid bioluminescent cyan core veins `1`, twin orbital titanium keel arcs `2`) and unified `erosionField` liquid emergence (`uForm`) + post-scroll reconstruction.
+   - Added front-facing reform (`reformHold: 0.45s`, `rotationY` zeroed while absorbed) before `0.055 rad/s` idle rotation resumes.
+   - Fixed `compositeFrag` depth to be strictly monotonic from sunlit pelagic surface (`uScroll = 0`) to pitch-obsidian Hadal Abyss (`uScroll = 1`), paired with `--ocean-depth` `.abyss-veil` darkening and vertical `0m · SURFACE -> 4000m · ABYSS` readout.
+   - Restored prominent `MAURYA KANDULA` + large stacked `ENGINEERING / THE / UNEXPECTED.` hero typography, collision-free `ocean.path` apertures, and interactive `CoreDna` proof bar & 4-pillar engineering switcher.
 
 ## Verified Measurements & Checks
 - `npm run lint`: **0 errors, 0 warnings**
 - `npm run typecheck`: **0 errors**
 - `npm run build` (standard + `STATIC_EXPORT=true` + `node scripts/check-export.mjs https://mauryakandula.com`): **22/22 routes**, **17/17 sitemap pages**, CSP hashes & asset checks passed.
 - `npm run test:e2e`: **24/24 passed** (`1.8m`, 0 console/page errors), including `tests/v12-abyss.spec.ts`.
-- **Desktop WebGL Sample (`1440×900`)**: `60.04–60.52 FPS`, `16.52–16.66 ms`, `tier: high`, `dpr: 1.5`, `simRes: [307, 192]`, `dyeRes: [1229, 768]`.
-- **Mobile (`390×844`)**: `totalH: 10749`, `xeroTop: 992.95`, `overlapsCta: false`, `scrollWidth: 390`.
+- **Desktop WebGL Sample (`1440×900`)**: `57.43–60.04 FPS`, `16.66–17.41 ms`, `tier: high`, `dpr: 1.5`, `simRes: [307, 192]`, `dyeRes: [1229, 768]`.
+- **Mobile (`390×844`)**: `totalH: 11191`, `xeroTop: 996.81`, `overlapsCta: false`, `scrollWidth: 390`.
 
 ## Remaining Limitations / Approval Gate
 - Held on local branch `antigravity/v12-abyss-infinity` for owner visual review at `http://localhost:3100` before merging to `main`, pushing, or triggering `.github/workflows/deploy.yml` to `https://mauryakandula.com`.

@@ -97,12 +97,12 @@ html:has(.tool-dialog[open]) .pulse-cursor { display: none; }
 .hero { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 7rem var(--pad) 4rem; }
 .hero-inner { width: 100%; max-width: min(1760px, 94vw); margin: 0 auto; }
 .hero-content { max-width: min(680px, 48vw); }
-.hero h1 { font-weight: 700; line-height: .90; }
-.tagline { display: block; font-size: clamp(3.0rem, 8.1vw, 8.2rem); letter-spacing: -.045em; text-transform: uppercase; text-shadow: 0 8px 54px rgba(1,4,12,.82); }
+.hero h1 { font-weight: 700; line-height: .91; }
+.name { display: block; font-family: var(--f-display); font-size: clamp(1.05rem, 1.55vw, 1.45rem); letter-spacing: .28em; font-weight: 700; color: var(--ice); text-transform: uppercase; text-shadow: 0 0 24px rgba(0,229,255,.32); margin-bottom: clamp(.65rem, 1.6vh, 1.1rem); }
+.tagline { display: block; font-size: clamp(2.35rem, 6.0vw, 6.8rem); letter-spacing: -.042em; text-transform: uppercase; text-shadow: 0 8px 54px rgba(1,4,12,.82); }
 .tl { display: block; white-space: nowrap; }
 .split-word { display: inline-block; white-space: nowrap; }
-.tl:nth-child(2) { padding-left: clamp(.8rem, 3.6vw, 4.0rem); color: transparent; -webkit-text-stroke: 1.6px var(--ice); text-shadow: 0 0 36px rgba(0,229,255,.16); }
-.hero-tagline-sub { margin-top: clamp(1rem, 2.2vh, 1.55rem); font-size: clamp(.78rem, 1.15vw, .96rem); letter-spacing: .22em; color: var(--cyan); text-transform: uppercase; }
+.tl:nth-child(2) { padding-left: clamp(.8rem, 4.0vw, 4.5rem); color: transparent; -webkit-text-stroke: 1.6px var(--ice); text-shadow: 0 0 36px rgba(0,229,255,.16); }
 .ch-mask { display: inline-block; overflow: hidden; vertical-align: top; padding: .04em .01em .1em; margin: -.04em -.01em -.1em; }
 .ch { display: inline-block; will-change: transform; }
 .roles { margin-top: .65rem; font-family: var(--f-mono); font-size: clamp(.74rem, 1.05vw, .92rem); letter-spacing: .05em; color: var(--ice); }
@@ -462,7 +462,7 @@ html.has-cursor:not(:has(dialog[open])), html.has-cursor:not(:has(dialog[open]))
   .exhibit-card.is-flipped .exhibit-copy, .exhibit-card.is-flipped .exhibit-preview { order: initial; }
   .sknet-inspector { position: static; }
   .hero { background: linear-gradient(180deg, transparent 24%, #01051160 40%, #0105118c 73%, transparent); padding-top: calc(min(74px, 14svh) + min(48vw, 24svh) + 1.8rem); padding-bottom: .9rem; justify-content: flex-start; min-height: auto; }
-  .hero .tagline { font-size: clamp(2.45rem, 12.2vw, 4.4rem); }
+  .hero .tagline { font-size: clamp(1.88rem, 8.9vw, 3.4rem); }
   .hero-intro { text-shadow: 0 1px 6px #010511; }
   .exhibit-card { grid-template-columns: minmax(0, 1fr); }
   .hero .hint { font-size: .67rem; letter-spacing: .02em; }
@@ -494,7 +494,7 @@ html.has-cursor:not(:has(dialog[open])), html.has-cursor:not(:has(dialog[open]))
 }
 
 @media (max-width: 420px) {
-  .hero .tagline { font-size: clamp(2.2rem, 11.4vw, 3.2rem); }
+  .hero .tagline { font-size: clamp(1.75rem, 8.5vw, 2.3rem); }
   .hero-cta .btn { padding: .72rem 1.05rem; font-size: .84rem; }
 }
 

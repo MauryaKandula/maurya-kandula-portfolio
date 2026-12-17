@@ -29,10 +29,10 @@ test.describe("V12 ABYSS INFINITY — MK absorption, XERO OS, horizontal exhibit
     expect(Number(solid?.liquid ?? 1)).toBeLessThan(0.05);
     expect(solid?.meshVisible).toBe(true);
     const yaw0 = Number(solid?.autoYaw ?? 0);
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(1150);
     const yaw1 = await page.evaluate(() => Number(window.__MZ__?.autoYaw ?? 0));
     expect(yaw1 - yaw0).toBeGreaterThan(0.025);
-    await page.screenshot({ path: "screenshots/tmp/v12-1-hero.png" });
+    await page.screenshot({ path: "screenshots/tmp/v13-hero.png" });
 
     // Hold-and-drag pauses autoYaw while held
     const control = page.getByRole("button", { name: "MK sculpture", exact: true });
@@ -53,16 +53,17 @@ test.describe("V12 ABYSS INFINITY — MK absorption, XERO OS, horizontal exhibit
     // Trigger rapid downward scroll -> mid & full dissolution WITHOUT scroll-driven spin
     await page.evaluate(() => window.scrollBy({ top: 520, behavior: "instant" }));
     await page.waitForTimeout(110);
-    await page.screenshot({ path: "screenshots/tmp/v12-1-absorb-mid.png" });
+    await page.screenshot({ path: "screenshots/tmp/v13-absorb-mid.png" });
     await page.evaluate(() => window.scrollBy({ top: 520, behavior: "instant" }));
     await expect.poll(() => page.evaluate(() => Number(window.__MZ__?.liquid ?? 0))).toBeGreaterThan(0.75);
-    await page.screenshot({ path: "screenshots/tmp/v12-1-absorb-full.png" });
+    await page.screenshot({ path: "screenshots/tmp/v13-absorb-full.png" });
 
-    // Wait for scroll stop -> reconstruction -> exact solid restoration
+    // Wait for scroll stop -> front-facing MK reform before idle spin resumes
     await expect.poll(() => page.evaluate(() => Number(window.__MZ__?.liquid ?? 1)), { timeout: 6000 }).toBeLessThan(0.04);
     const restored = await page.evaluate(() => window.__MZ__);
     expect(restored?.meshVisible).toBe(true);
-    await page.screenshot({ path: "screenshots/tmp/v12-1-restored.png" });
+    expect(Math.abs(Number(restored?.rotationY ?? 9))).toBeLessThan(0.35);
+    await page.screenshot({ path: "screenshots/tmp/v13-reformed-front.png" });
 
     // Interrupted scroll reversal (down -> immediate up -> settle)
     await page.evaluate(() => window.scrollBy({ top: 460, behavior: "instant" }));
@@ -82,11 +83,15 @@ test.describe("V12 ABYSS INFINITY — MK absorption, XERO OS, horizontal exhibit
     const xeroTop = await page.locator("#xero-os").evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
     expect(xeroTop).toBeLessThan(1650);
 
+    const topDepth = await page.evaluate(() => Number(getComputedStyle(document.documentElement).getPropertyValue("--ocean-depth") || "0"));
+    expect(topDepth).toBeLessThan(0.12);
+
     await page.locator("#xero-os").scrollIntoViewIfNeeded();
     await page.getByRole("button", { name: /Inspect CPU spike/ }).click();
     await page.getByRole("button", { name: /D-Bus \/ Polkit Boundary/ }).click();
     await expect(page.locator(".xero-inspector")).toContainText("Isolated session privilege boundary");
-    await page.screenshot({ path: "screenshots/tmp/v12-1-xero-os.png" });
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: "screenshots/tmp/v13-xero-os.png" });
 
     // Horizontal exhibition navigation & desktop partial next-slide peek
     const flag = page.locator("#work .flagships");
@@ -101,12 +106,20 @@ test.describe("V12 ABYSS INFINITY — MK absorption, XERO OS, horizontal exhibit
     await expect(flag.locator(".flag-nav")).toContainText("02 / 06");
     await flag.getByRole("tab", { name: "Show DeepGuard" }).click();
     await expect(flag.locator(".flag-nav")).toContainText("04 / 06");
-    await page.screenshot({ path: "screenshots/tmp/v12-1-exhibition.png" });
 
-    // Final signal capture
+    // Maurya's Core DNA interactive pillar switcher
+    await page.locator("#current").scrollIntoViewIfNeeded();
+    await page.getByRole("tab", { name: /Real-Time Voice & AI/ }).click();
+    await expect(page.locator(".core-panel")).toContainText("16kHz AudioWorklet");
+    await page.waitForTimeout(1000);
+    await page.screenshot({ path: "screenshots/tmp/v13-core.png" });
+
+    // Final signal deep abyssal darkening capture
     await page.locator("#contact").scrollIntoViewIfNeeded();
     await page.waitForTimeout(1600);
-    await page.screenshot({ path: "screenshots/tmp/v12-1-signal.png" });
+    const botDepth = await page.evaluate(() => Number(getComputedStyle(document.documentElement).getPropertyValue("--ocean-depth") || "0"));
+    expect(botDepth).toBeGreaterThan(0.85);
+    await page.screenshot({ path: "screenshots/tmp/v13-signal-abyss.png" });
   });
 
   test("responsive sweep across 360px-2560px with compact mobile height & Ask Maurya clearance", async ({ page }) => {
@@ -136,7 +149,7 @@ test.describe("V12 ABYSS INFINITY — MK absorption, XERO OS, horizontal exhibit
     expect(mobileMetrics.totalH).toBeLessThan(11500);
     expect(mobileMetrics.xeroTop).toBeLessThan(1650);
     expect(mobileMetrics.overlapsCta).toBe(false);
-    await page.screenshot({ path: "screenshots/tmp/v12-1-mobile-hero.png" });
+    await page.screenshot({ path: "screenshots/tmp/v13-mobile-hero.png" });
     await page.locator("#xero-os").scrollIntoViewIfNeeded();
     await page.waitForTimeout(450);
     await page.screenshot({ path: "screenshots/tmp/v12-1-mobile-xero.png" });

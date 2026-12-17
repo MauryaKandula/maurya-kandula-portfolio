@@ -72,7 +72,7 @@ test.describe("immersive desktop & 3D MK scroll rotation", () => {
     // Scroll downward deeply: fluid dissolves MK without scroll-driven 360-deg spin
     const docHeight = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
     await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(docHeight * 0.5));
-    await expect.poll(() => page.evaluate(() => Number(window.__MZ__?.liquid ?? 0))).toBeGreaterThan(0.75);
+    await page.waitForFunction(() => Number(window.__MZ__?.liquid ?? 0) > 0.75, null, { timeout: 5000 });
     await page.waitForTimeout(1400);
     const midStats = await stats(page);
     const rotMid = Number(midStats?.rotationY ?? 0);
