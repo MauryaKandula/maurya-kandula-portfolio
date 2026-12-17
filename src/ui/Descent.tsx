@@ -42,13 +42,11 @@ export function useDescent(root: RefObject<HTMLElement | null>, enabled: boolean
             if (!skipping) el.setAttribute("data-emerging", "true");
           }, [], time * 0.64)
           .fromTo(".tagline", { autoAlpha: 0 }, { autoAlpha: 1, duration: time * 0.14 }, time * 0.62)
-          .fromTo(".name", { opacity: 0.85, letterSpacing: "0.32em" },
-            { opacity: 1, letterSpacing: "0.26em", duration: time * 0.22 }, time * 0.62)
           .fromTo(".tl", { y: 30, clipPath: "inset(0 0 100% 0)" },
-            { y: 0, clipPath: "inset(0 0 0% 0)", duration: time * 0.27, stagger: time * 0.03,
-              ease: MOTION.heroTypography.ease, clearProps: "clipPath,transform" }, time * 0.66)
-          .fromTo(".roles, .hero-intro, .hero-cta, .hero-subbar", { y: 12, opacity: 0 },
-            { y: 0, opacity: 1, stagger: time * 0.025, duration: time * 0.16, clearProps: "opacity,transform" }, time * 0.76);
+            { y: 0, clipPath: "inset(0 0 0% 0)", duration: time * 0.27, stagger: time * 0.04,
+              ease: MOTION.heroTypography.ease, clearProps: "clipPath,transform" }, time * 0.64)
+          .fromTo(".hero-tagline-sub, .roles, .hero-intro, .hero-cta, .hero-subbar", { y: 12, opacity: 0 },
+            { y: 0, opacity: 1, stagger: time * 0.025, duration: time * 0.16, clearProps: "opacity,transform" }, time * 0.75);
       });
     };
     const skip = () => {
@@ -81,7 +79,7 @@ export function Encounter() {
   if (!immersive || reduced) return null;
   return <>
     <div className="entry">
-      <p>MAURYA / ZERO <span>ABYSS OCEAN</span></p>
+      <p>MAURYA / ZERO <span>ABYSS INFINITY</span></p>
       <div>
         <button className="entry-sound" type="button" onClick={() => signal("enable")}>Enter with sound</button>
         <button type="button" className="skip-intro-btn" onClick={() => signal("skip")}>Skip intro</button>

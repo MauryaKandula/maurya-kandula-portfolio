@@ -15,9 +15,9 @@ import GitHubFeed from "./GitHubFeed";
 import MagneticLink from "./MagneticLink";
 import { usePortfolioMode } from "./ModeContext";
 import MoreToCome from "./MoreToCome";
-import ProjectPreview from "./previews/ProjectPreview";
 import SkillsNetwork from "./SkillsNetwork";
 import { SplitText, useTextDistortion } from "./SplitText";
+import XeroOsStage from "./XeroOsStage";
 
 const LAB_HIGHLIGHTS = [
   { title: "Fluid Advection & Curl", detail: "Interactive 2D Navier-Stokes curl-field canvas tied to pointer sweeps.", slug: "fluid" },
@@ -26,95 +26,139 @@ const LAB_HIGHLIGHTS = [
   { title: "ML Benchmarks & PCA", detail: "Interactive UCI Digit leaderboard & K-Means/GMM k=2..8 sweep.", slug: "ml" },
 ];
 
+const SECONDARY_SLUGS = ["drive-safe-ai", "chocotreat", "duplicate-cleaner", "digit-recognition"];
+
 export default function HomeView() {
   const { immersive, reduced } = usePortfolioMode();
   const root = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   useDescent(root, immersive && !reduced);
-
   useTextDistortion(title, immersive && !reduced);
 
   useEffect(() => {
     if (!immersive || reduced) return;
     gsap.registerPlugin(ScrollTrigger);
     const ctx = gsap.context(() => {
-      if (window.innerWidth > 960) {
-        gsap.utils.toArray<HTMLElement>(".exhibit-card:not(.is-paired) .exhibit-preview").forEach(el => {
-          const shift = el.closest(".is-flipped") ? -16 : 16;
-          gsap.fromTo(el, { x: shift, y: 14 }, { x: -shift, y: -14, ease: "none",
-            scrollTrigger: { trigger: el.parentElement, start: "top bottom", end: "bottom top", scrub: MOTION.routeTransition.duration } });
-        });
-      }
       gsap.utils.toArray<HTMLElement>(".reveal").forEach((el) => {
         gsap.from(el, {
-          x: el.matches(".exhibit-card") && window.innerWidth > 960 ? (el.matches(".is-flipped") ? -1 : 1) * MOTION.projectReveal.x : 0,
           y: MOTION.projectReveal.y,
           opacity: 0,
           duration: motionDuration(MOTION.projectReveal.duration),
           ease: MOTION.projectReveal.ease,
           clearProps: "transform,opacity",
-          scrollTrigger: { trigger: el, start: "top 89%", once: true },
+          scrollTrigger: { trigger: el, start: "top 90%", once: true },
         });
       });
     }, root);
-
-    return () => {
-      ctx.revert();
-    };
+    return () => ctx.revert();
   }, [immersive, reduced]);
 
   useEffect(() => immersive && !reduced ? attachOceanPath() : undefined, [immersive, reduced]);
 
-  const featured = projects.filter((p) => p.featured);
+  const secondaryBuilds = SECONDARY_SLUGS.map((s) => projects.find((p) => p.slug === s)!).filter(Boolean);
   const resumeHref = withBase(identity.resumePdf);
+  const nameWords = identity.name.toUpperCase().split(" ");
 
   return (
     <main ref={root} className="home-main">
       <Chapters />
-      {/* HERO */}
+
+      {/* 01 / SURFACE */}
       <section id="surface" className="hero" aria-labelledby="hero-title">
         <Encounter />
         <div className="hero-inner">
           <div className="hero-content">
             <h1 tabIndex={-1} id="hero-title" ref={title}>
-              <span className="name">{identity.name}</span>
-              <span className="tagline" aria-label={identity.tagline.join(" ")}>
-                {identity.tagline.map((w) => (
+              <span className="tagline" aria-label={identity.name}>
+                {nameWords.map((w) => (
                   <span className="tl" key={w}>
                     <SplitText text={w} />
                   </span>
                 ))}
               </span>
             </h1>
-            <p className="roles">{identity.roles}</p>
+            <p className="hero-tagline-sub mono">{identity.tagline.join(" ")}</p>
+            <p className="roles">{identity.roles} — {identity.university}</p>
             <p className="hero-intro">{identity.intro}</p>
             <div className="hero-cta">
-              <MagneticLink primary href="#work" cursor="Explore">Explore Work</MagneticLink>
-              <MagneticLink href="/hire" cursor="Hire">Hire Me</MagneticLink>
-              <MagneticLink href={resumeHref} download="Maurya_Kandula_Resume.pdf" cursor="PDF">Download Resume</MagneticLink>
-              <MagneticLink href={identity.github} target="_blank" rel="noreferrer" cursor="GitHub">GitHub</MagneticLink>
-              <MagneticLink href="#contact" cursor="Contact">Contact</MagneticLink>
+              <MagneticLink primary href="#xero-os" cursor="Explore">Explore Work</MagneticLink>
+              <MagneticLink href={resumeHref} download="Maurya_Kandula_Resume.pdf" cursor="PDF">Resume</MagneticLink>
+              <Link href="/hire" className="hero-inline-link" data-cursor="Hire">Hiring Centre ↗</Link>
+              <a href={identity.github} target="_blank" rel="noreferrer" className="hero-inline-link" data-cursor="GitHub">GitHub ↗</a>
             </div>
             {immersive && (
               <div className="hero-subbar">
-                <p className="hint" aria-hidden="true">Hold MK to turn it · Scroll to explore</p>
+                <p className="hint" aria-hidden="true">Hold MK to rotate · Scroll to dissolve into the ocean</p>
               </div>
             )}
           </div>
         </div>
       </section>
 
+      {/* 02 / DESCENT */}
       <section id="descent" className="block ocean-descent" aria-labelledby="descent-h">
-        <div><p className="eyebrow">02 / Descent</p><h2 id="descent-h">Beneath the surface,<br />every detail matters.</h2>
-        <p className="lede">Explore the systems behind the interface. Hold the titanium insignia to turn it, or follow the current into the work.</p></div>
+        <div>
+          <p className="eyebrow">02 / Descent</p>
+          <h2 id="descent-h">Into the current.<br />Every system leaves a trace.</h2>
+          <p className="lede">
+            Scroll carries the titanium insignia into the ocean. Beneath the surface: planned OS intelligence, shipped desktop software, and verifiable ML benchmarks.
+          </p>
+        </div>
       </section>
 
-      {/* CORE STRENGTHS */}
+      {/* 03 / XERO OS FLAGSHIP */}
+      <XeroOsStage />
+
+      {/* 04 / DISCOVERY — HORIZONTAL EXHIBITION + ADDITIONAL BUILDS + MORE TO COME */}
+      <section id="work" className="block" aria-labelledby="work-h">
+        <div className="section-head-row reveal">
+          <div>
+            <p className="eyebrow">04 / Discovery · Selected Work</p>
+            <h2 id="work-h">Interactive project exhibition.</h2>
+          </div>
+          <MagneticLink href="/projects" cursor="All">Browse All {projects.length} Projects →</MagneticLink>
+        </div>
+
+        <Flagships />
+
+        <div className="secondary-strip reveal" aria-label="Additional shipped and research builds">
+          <div className="secondary-head">
+            <span className="mono">ADDITIONAL SHIPPED &amp; RESEARCH BUILDS</span>
+            <Link href="/projects" className="mono">Full Archive ({projects.length}) →</Link>
+          </div>
+          <div className="secondary-grid">
+            {secondaryBuilds.map((p) => (
+              <article key={p.slug} className="secondary-item">
+                <div className="secondary-top">
+                  <span className="status-pill">{p.status}</span>
+                  <span className="mono muted-tag">{p.categories[0]}</span>
+                </div>
+                <h3>{p.name}</h3>
+                <p>{p.subtitle}</p>
+                {p.metricsSummary && <p className="secondary-metric mono">{p.metricsSummary}</p>}
+                <div className="secondary-links">
+                  {p.hasCaseStudy && <Link href={`/work/${p.slug}`} data-cursor="Read">Case Study ↗</Link>}
+                  {p.repoUrl && <a href={p.repoUrl} target="_blank" rel="noreferrer" data-cursor="GitHub">GitHub ↗</a>}
+                  {p.liveUrl && <a href={p.liveUrl} target="_blank" rel="noreferrer" data-cursor="Live">Live ↗</a>}
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+
+        <div className="reveal">
+          <MoreToCome />
+        </div>
+      </section>
+
+      {/* 05 / ENGINEERING DEPTH — FOCUS & INTERACTIVE SKILLS */}
       <section id="current" className="block strengths-band" aria-labelledby="strengths-h">
         <div className="reveal">
-          <p className="eyebrow">03 / Current · Engineering Focus</p>
+          <p className="eyebrow">05 / Depth · Engineering Philosophy</p>
           <h2 id="strengths-h">From desktop tools to real-time AI.</h2>
-          <p className="lede">I care about the moments when a connection drops, a file changes or a model gets it wrong. That’s where I start designing the fallback.</p>
+          <p className="lede">
+            I care about the moments when a connection drops, a file changes, or a model gets it wrong. That is where I start designing the fallback.
+          </p>
           <nav className="journeys" aria-label="Choose a path">
             {journeys.map(([name, href]) => <Link key={name} href={href}>{name} ↗</Link>)}
           </nav>
@@ -129,88 +173,19 @@ export default function HomeView() {
         </div>
       </section>
 
-      {/* SELECTED WORK */}
-      <section id="work" className="block" aria-labelledby="work-h">
-        <div className="section-head-row reveal">
-          <div>
-            <p className="eyebrow">04 / Discovery · Selected Work</p>
-            <h2 id="work-h">Selected engineering work.</h2>
-          </div>
-          <MagneticLink href="/projects" cursor="All">Browse All {projects.length} Projects →</MagneticLink>
-        </div>
-
-        <Flagships />
-        <div className="exhibition-list">
-          {featured.map((p, idx) => (
-            <article key={p.slug} className={`exhibit-card reveal ${idx % 2 === 1 ? "is-flipped" : ""}${[2, 3, 6, 7].includes(idx) ? " is-paired" : ""}`}>
-              <div className="exhibit-copy">
-                <div className="exhibit-meta">
-                  <span className="idx mono">{String(idx + 1).padStart(2, "0")}</span>
-                  <span className="status-pill">{p.status}</span>
-                  <span className="mono muted-tag">{p.categories.join(" · ")}</span>
-                </div>
-                <h3>{p.name}</h3>
-                <p className="exhibit-sub">{p.subtitle}</p>
-                <p className="exhibit-summary">{p.summary}</p>
-                {p.metricsSummary && <p className="exhibit-metric mono">{p.metricsSummary}</p>}
-                <p className="exhibit-limit">{p.limitationNote}</p>
-                {p.slug === "angel-x" && <p className="exhibit-limit">Productivity use only. Ask everyone involved before capturing audio or transcripts.</p>}
-                <div className="stack-row">
-                  {p.stack.map((tech) => (
-                    <span key={tech} className="stack-chip">{tech}</span>
-                  ))}
-                </div>
-                <div className="exhibit-actions">
-                  {p.hasCaseStudy && (
-                    <MagneticLink primary href={`/work/${p.slug}`} cursor="Read">
-                      Case Study
-                    </MagneticLink>
-                  )}
-                  {p.repoUrl && (
-                    <MagneticLink href={p.repoUrl} target="_blank" rel="noreferrer" cursor="GitHub">
-                      GitHub ↗
-                    </MagneticLink>
-                  )}
-                  {p.releaseUrl && (
-                    <MagneticLink href={p.releaseUrl} target="_blank" rel="noreferrer" cursor="Release">
-                      Release ↗
-                    </MagneticLink>
-                  )}
-                  {p.liveUrl && (
-                    <MagneticLink href={p.liveUrl} target="_blank" rel="noreferrer" cursor="Live">
-                      Live Site ↗
-                    </MagneticLink>
-                  )}
-                </div>
-              </div>
-              <div className="exhibit-preview">
-                <div className="instrument"><span>Interactive preview</span><span>{p.name} / {String(idx + 1).padStart(2, "0")}</span></div>
-                <ProjectPreview kind={p.previewKind} />
-              </div>
-            </article>
-          ))}
-
-          {/* Signature "More Projects in Development" Interactive Experience */}
-          <div className="reveal">
-            <MoreToCome />
-          </div>
-        </div>
-      </section>
-
-      {/* INTERACTIVE TECHNICAL SKILLS NETWORK */}
       <section id="skills" className="block" aria-labelledby="skills-h">
-        <p className="eyebrow reveal">02.1 / Skills · Technology and evidence</p>
+        <p className="eyebrow reveal">05.1 / Technical Stack · Evidence Network</p>
         <h2 id="skills-h" className="reveal">Select any technology to inspect real repository proof.</h2>
         <div className="reveal">
           <SkillsNetwork />
         </div>
       </section>
 
-      {/* ENGINEERING LAB TEASER */}
+      {/* 06 / ABYSS & FRONTIER — ENGINEERING LAB */}
       <section id="lab-preview" className="block" aria-labelledby="lab-h">
         <div className="section-head-row reveal">
           <div>
-            <p className="eyebrow">05 / Abyss · Engineering Lab</p>
+            <p className="eyebrow">06 / Abyss · Engineering Lab</p>
             <h2 id="lab-h">Run the experiments.</h2>
           </div>
           <MagneticLink primary href="/lab" cursor="Open Lab">Open Full Lab (8 Modules) →</MagneticLink>
@@ -227,15 +202,20 @@ export default function HomeView() {
 
       <Frontier />
 
-      {/* COMPLETE PROFESSIONAL IDENTITY / ABOUT */}
+      {/* 07 / IDENTITY — ABOUT & GITHUB */}
       <section id="about" className="block about-band" aria-labelledby="about-h">
-        <p className="eyebrow reveal">04.1 / About &amp; Background</p>
+        <p className="eyebrow reveal">07 / Identity · Background &amp; Milestones</p>
         <h2 id="about-h" className="reveal">{identity.fullName}</h2>
         <ol className="milestones reveal" aria-label="Education and releases in UTC">
-          {milestones.map(item => <li key={item.title}>
-            <Link href={item.href}><span className="mono">{item.date}</span>
-              <strong>{item.title} ↗</strong><span>{item.detail}</span></Link>
-          </li>)}
+          {milestones.map((item) => (
+            <li key={item.title}>
+              <Link href={item.href}>
+                <span className="mono">{item.date}</span>
+                <strong>{item.title} ↗</strong>
+                <span>{item.detail}</span>
+              </Link>
+            </li>
+          ))}
         </ol>
         <div className="about-grid">
           <div className="about-card reveal">
@@ -270,22 +250,20 @@ export default function HomeView() {
         </div>
       </section>
 
-      {/* GITHUB ACTIVITY */}
       <section id="github" className="block" aria-labelledby="gh-h">
-        <p className="eyebrow reveal">04.2 / GitHub Activity</p>
+        <p className="eyebrow reveal">07.1 / GitHub Activity</p>
         <h2 id="gh-h" className="reveal">Public repositories and verified releases.</h2>
         <div className="reveal">
           <GitHubFeed />
         </div>
       </section>
 
-      {/* RECRUITMENT, RESUME & CONTACT */}
+      {/* 08 / FINAL SIGNAL */}
       <section id="contact" className="block contact-band" aria-labelledby="contact-h">
-        <p className="eyebrow reveal">07 / Signal · Hiring Centre, Resume &amp; Contact</p>
+        <p className="eyebrow reveal">08 / Final Signal · Hiring Centre &amp; Contact</p>
         <h2 id="contact-h" className="reveal">Open to software engineering, full-stack, applied AI &amp; creative engineering roles.</h2>
         <p className="lede reveal">
-          Recruiters and founders can review verified capabilities in two clicks via the Hiring Centre, download the one-page
-          ATS PDF resume, or reach out directly.
+          The ocean settles and the titanium insignia returns. Recruiters and founders can evaluate verified work in two clicks via the Hiring Centre, download the one-page ATS PDF resume, or reach out directly.
         </p>
         <div className="hero-cta reveal">
           <MagneticLink primary href="/hire" cursor="Hire">
@@ -303,6 +281,9 @@ export default function HomeView() {
           <MagneticLink href={identity.github} target="_blank" rel="noreferrer" cursor="GitHub">
             github.com/MauryaKandula ↗
           </MagneticLink>
+          <a href="#surface" className="hero-inline-link" data-cursor="Home">
+            Back to surface ↑
+          </a>
         </div>
       </section>
     </main>

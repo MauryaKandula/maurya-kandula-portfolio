@@ -23,7 +23,7 @@ function resolveMark(target: Element, e: PointerEvent, overMesh: () => boolean):
   if (target.closest(":disabled,[aria-disabled=true]")) return "unavailable";
   if (target.closest(".entry-sound,.mute,[aria-label^='Sound settings']")) return "audio";
   if (target.closest("[aria-busy=true]")) return "loading";
-  if (target.closest("[data-cursor=Inspect],a[href*='/work/'],.arch-svg g[transform]")) return "inspect";
+  if (target.closest("[data-cursor=Inspect],a[href*='/work/'],.arch-svg g[transform],.xero-node,.xero-prompt-btn")) return "inspect";
   if (target.closest("a,button:not(.mk-hold),summary,[role=button]")) return "link";
   if (target.closest(".flag-rail")) return e.buttons ? "grabbing" : "horizontal";
   if (target.closest(".entry")) return "loading";

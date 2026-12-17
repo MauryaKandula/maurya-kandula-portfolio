@@ -144,7 +144,7 @@ export default function Tools() {
   useEffect(() => {
     const off = listen(action => {
       if (action === "enable" || action === "silence") master(action === "enable");
-      if (action === "chapter" || action === "assembly" || action === "command" || action === "discovery") {
+      if (action === "chapter" || action === "assembly" || action === "command" || action === "discovery" || action === "dissolve" || action === "reconstruct" || action === "slide") {
         synth.current?.cue(action);
       }
     });

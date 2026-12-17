@@ -3,12 +3,13 @@ import { state } from "./state";
 import { params } from "./params";
 
 export type Mix = typeof params.sound;
-type Cue = "start" | "hover" | "press" | "navigate" | "work" | "lab" | "command" | "metal" | "assembly" | "chapter" | "discovery";
+type Cue = "start" | "hover" | "press" | "navigate" | "work" | "lab" | "command" | "metal" | "assembly" | "chapter" | "discovery" | "dissolve" | "reconstruct" | "slide";
 const cues: Record<Cue, number[]> = {
   assembly: [73.42, 220, 440.6], chapter: [146.83, 220], discovery: [293.66, 440, 659.25],
   start: [146.83, 220, 329.63], hover: [659.25], press: [329.63, 493.88],
   navigate: [293.66, 440], work: [220, 440, 554.37], lab: [392, 587.33],
   command: [493.88, 739.99], metal: [110, 330, 551.5],
+  dissolve: [293.66, 196.0, 146.83], reconstruct: [146.83, 220, 440, 587.33], slide: [392, 523.25],
 };
 
 // Soundings · eight overlapping bars above D2. The ninth stays suspended
@@ -104,17 +105,24 @@ export function createSound() {
     const accent = chord[2 + bar % 3];
     tone(music, freq(accent + 12), at + 3, 0.5, 5, 0.034 - depth * 0.014, 0.55 * Math.sin(bar * 2));
     tone(music, freq(chord[1]), at + 5.6, 0.12, 2.8, 0.082, -0.18);
+    // Subtle 3-note crystalline identity motif (D4 -> A4 -> E5) for small-speaker clarity
+    if (bar % 2 === 0) {
+      tone(music, 293.66, at + 1.85, 0.14, 2.4, 0.026, -0.26);
+      tone(music, 440.0, at + 2.8, 0.14, 2.6, 0.024, 0.22);
+      tone(music, 659.25, at + 3.75, 0.18, 3.2, 0.02, 0.08);
+    }
     if (bar % 2 === 0) tone(music, freq(chord[3] + 12), at + 6.4, 0.7, 5.7, 0.018, -0.48);
-    next = at + 8 + 0.6 * Math.sin(bar++ * 1.37);
+    next = at + 7.5 + 0.4 * Math.sin(bar++ * 1.37);
   });
   const cue = (name: Cue) => {
     const now = ctx.currentTime;
-    if (ctx.state !== "running" || now - last < (name === "hover" ? 0.32 : 0.065)) return;
+    const minGap = name === "hover" ? 0.32 : (name === "dissolve" || name === "reconstruct") ? 0.95 : name === "slide" ? 0.22 : 0.065;
+    if (ctx.state !== "running" || now - last < minGap) return;
     last = now;
-    const sustained = name === "assembly" || name === "chapter" || name === "discovery";
-    cues[name].forEach((hz, i) => tone(effects, hz, now + i * (sustained ? 0.14 : 0.055), sustained ? 0.16 : 0.012,
-      sustained ? 2.9 : name === "hover" ? 0.24 : name === "press" ? 0.42 : 1.45,
-      (name === "hover" || name === "chapter" ? 0.029 : 0.11) / (i + 1), i * 0.2 - 0.15));
+    const sustained = name === "assembly" || name === "chapter" || name === "discovery" || name === "dissolve" || name === "reconstruct";
+    cues[name].forEach((hz, i) => tone(effects, hz, now + i * (sustained ? 0.13 : 0.055), sustained ? 0.16 : 0.012,
+      sustained ? 2.6 : name === "hover" ? 0.24 : name === "press" || name === "slide" ? 0.38 : 1.45,
+      (name === "hover" || name === "chapter" ? 0.029 : name === "dissolve" || name === "reconstruct" ? 0.055 : 0.11) / (i + 1), i * 0.2 - 0.15));
   };
   let suspendTimer: ReturnType<typeof setTimeout>;
   let started = false;
