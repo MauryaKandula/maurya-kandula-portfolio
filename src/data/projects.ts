@@ -470,8 +470,13 @@ export const milestones = [
 ];
 
 export const chapters = [
-  ["surface", "Surface"], ["xero-os", "XERO OS"], ["work", "Discovery"], ["current", "Depth"],
-  ["lab-preview", "Abyss"], ["frontier", "Frontier"], ["about", "Identity"], ["contact", "Signal"],
+  ["surface", "I · Surface"],
+  ["descent", "II · Descent"],
+  ["xero-os", "III · Intelligence"],
+  ["work", "IV · Systems"],
+  ["lab-preview", "V · The Lab"],
+  ["frontier", "VI · Beyond"],
+  ["contact", "VII · The Core"],
 ] as const;
 
 export const journeys = [

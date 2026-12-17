@@ -121,16 +121,20 @@ export default function HomeView() {
             {immersive && (
               <div className="hero-subbar">
                 <p className="hint" aria-hidden="true">Hold MK to rotate · Scroll to dissolve into the ocean</p>
+                <a href="#descent" className="scroll-cue mono" aria-label="Scroll to descend">
+                  <span>DESCEND</span>
+                  <i aria-hidden="true" />
+                </a>
               </div>
             )}
           </div>
         </div>
       </section>
 
-      {/* 02 / DESCENT */}
+      {/* CHAPTER II — DESCENT */}
       <section id="descent" className="block ocean-descent" aria-labelledby="descent-h">
         <div>
-          <p className="eyebrow">02 / Descent</p>
+          <p className="eyebrow">CHAPTER II — DESCENT · ENGINEERING PHILOSOPHY</p>
           <h2 id="descent-h">Into the current.<br />Every system leaves a trace.</h2>
           <p className="lede">
             Scroll carries the titanium insignia into the ocean. Beneath the surface: planned OS intelligence, shipped desktop software, and verifiable ML benchmarks.
@@ -138,14 +142,14 @@ export default function HomeView() {
         </div>
       </section>
 
-      {/* 03 / XERO OS FLAGSHIP */}
+      {/* CHAPTER III — INTELLIGENCE (XERO OS) */}
       <XeroOsStage />
 
-      {/* 04 / DISCOVERY — HORIZONTAL EXHIBITION + ADDITIONAL BUILDS + MORE TO COME */}
+      {/* CHAPTER IV — SYSTEMS */}
       <section id="work" className="block" aria-labelledby="work-h">
         <div className="section-head-row reveal">
           <div>
-            <p className="eyebrow">04 / Discovery · Selected Work</p>
+            <p className="eyebrow">CHAPTER IV — SYSTEMS · SELECTED WORK</p>
             <h2 id="work-h">Interactive project exhibition.</h2>
           </div>
           <MagneticLink href="/projects" cursor="All">Browse All {projects.length} Projects →</MagneticLink>
@@ -183,10 +187,10 @@ export default function HomeView() {
         </div>
       </section>
 
-      {/* 05 / ENGINEERING DEPTH — MAURYA'S CORE & INTERACTIVE SKILLS */}
+      {/* CHAPTER IV.1 — SYSTEMS · MAURYA'S CORE & INTERACTIVE SKILLS */}
       <section id="current" className="block strengths-band" aria-labelledby="strengths-h">
         <div className="reveal">
-          <p className="eyebrow">05 / Depth · Maurya&apos;s Core</p>
+          <p className="eyebrow">CHAPTER IV.1 — SYSTEMS · MAURYA&apos;S CORE</p>
           <h2 id="strengths-h">From desktop tools to real-time AI.</h2>
           <p className="lede">
             I care about the moments when a connection drops, a file changes, or a model gets it wrong. That is where I start designing the fallback.
@@ -207,18 +211,18 @@ export default function HomeView() {
       </section>
 
       <section id="skills" className="block" aria-labelledby="skills-h">
-        <p className="eyebrow reveal">05.1 / Technical Stack · Evidence Network</p>
+        <p className="eyebrow reveal">CHAPTER IV.2 — SYSTEMS · TECHNICAL EVIDENCE</p>
         <h2 id="skills-h" className="reveal">Select any technology to inspect real repository proof.</h2>
         <div className="reveal">
           <SkillsNetwork />
         </div>
       </section>
 
-      {/* 06 / ABYSS & FRONTIER — ENGINEERING LAB */}
+      {/* CHAPTER V — THE LAB */}
       <section id="lab-preview" className="block" aria-labelledby="lab-h">
         <div className="section-head-row reveal">
           <div>
-            <p className="eyebrow">06 / Abyss · Engineering Lab</p>
+            <p className="eyebrow">CHAPTER V — THE LAB · INTERACTIVE EXPERIMENTS</p>
             <h2 id="lab-h">Run the experiments.</h2>
           </div>
           <MagneticLink primary href="/lab" cursor="Open Lab">Open Full Lab (8 Modules) →</MagneticLink>
@@ -236,9 +240,9 @@ export default function HomeView() {
 
       <Frontier />
 
-      {/* 07 / IDENTITY — ABOUT & GITHUB */}
+      {/* CHAPTER VI.1 — BEYOND · ABOUT & GITHUB */}
       <section id="about" className="block about-band" aria-labelledby="about-h">
-        <p className="eyebrow reveal">07 / Identity · Background &amp; Milestones</p>
+        <p className="eyebrow reveal">CHAPTER VI.1 — BEYOND · BACKGROUND &amp; MILESTONES</p>
         <h2 id="about-h" className="reveal">{identity.fullName}</h2>
         <ol className="milestones reveal" aria-label="Education and releases in UTC">
           {milestones.map((item) => (
@@ -285,16 +289,16 @@ export default function HomeView() {
       </section>
 
       <section id="github" className="block" aria-labelledby="gh-h">
-        <p className="eyebrow reveal">07.1 / GitHub Activity</p>
+        <p className="eyebrow reveal">CHAPTER VI.2 — BEYOND · PUBLIC REPOSITORIES</p>
         <h2 id="gh-h" className="reveal">Public repositories and verified releases.</h2>
         <div className="reveal">
           <GitHubFeed />
         </div>
       </section>
 
-      {/* 08 / HADAL CORE — FINAL SIGNAL */}
+      {/* CHAPTER VII — THE CORE */}
       <section id="contact" data-zone="hadal" className="block contact-band" aria-labelledby="contact-h">
-        <p className="eyebrow reveal">08 / Hadal Core · Final Signal &amp; Contact</p>
+        <p className="eyebrow reveal">CHAPTER VII — THE CORE · HADAL SIGNAL &amp; CONTACT</p>
         <h2 id="contact-h" className="reveal">Open to software engineering, full-stack, applied AI &amp; creative engineering roles.</h2>
         <p className="lede reveal">
           At the bottom of the trench, the submerged intelligence core settles into signal clarity. Recruiters and founders can evaluate verified work in two clicks via the Hiring Centre, download the one-page ATS PDF resume, or reach out directly.

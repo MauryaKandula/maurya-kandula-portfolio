@@ -130,8 +130,8 @@ html:has(.tool-dialog[open]) .pulse-cursor { display: none; }
 .lede { font-size: clamp(1.02rem, 1.45vw, 1.24rem); line-height: 1.62; color: #cfd4ea; max-width: 64ch; }
 
 .strengths-grid, .lab-teaser-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
-.strength-card, .skill-group, .about-card, .case-panel, .metric-card { padding: 1.35rem 1.45rem; border-radius: 20px; border: 1px solid rgba(186,243,255,.14); background: linear-gradient(180deg, rgba(186,243,255,.06), rgba(10,17,36,.78) 45%); backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 rgba(186,243,255,.16); transition: border-color .35s, transform .45s cubic-bezier(.16,1,.3,1); }
-.strength-card:hover { border-color: rgba(0,229,255,.55); transform: translateY(-4px); }
+.strength-card, .skill-group, .about-card, .case-panel, .metric-card { padding: 1.35rem 1.45rem; border-radius: 6px; border: 1px solid rgba(186,243,255,.12); border-top: 1px solid rgba(186,243,255,.22); background: linear-gradient(180deg, rgba(6,16,38,.74), rgba(2,6,18,.82) 55%); backdrop-filter: blur(12px); box-shadow: none; transition: border-color .35s, transform .45s cubic-bezier(.16,1,.3,1); }
+.strength-card:hover, .archive-card:hover, .lab-card:hover { border-top-color: var(--cyan); transform: translateY(-2px); }
 .strength-card h3, .skill-group h3, .about-card h3 { font-size: 1.15rem; margin-bottom: .55rem; color: #fff; }
 .strength-card p, .skill-group p, .about-card p { color: #bcc2da; line-height: 1.55; font-size: .95rem; }
 

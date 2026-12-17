@@ -86,7 +86,7 @@ export default function Frontier() {
   const Demo = demos[index];
   const item = frontier[index];
   return <section className="block reveal" id="frontier" aria-labelledby="frontier-h">
-    <p className="eyebrow">04 / Frontier · Research directions</p>
+    <p className="eyebrow">CHAPTER VI — BEYOND · FUTURE SYSTEMS &amp; R&amp;D</p>
     <h2 id="frontier-h">Future Systems <span>— Engineering Frontier</span></h2>
     <div className="frontier" onClick={e => { if ((e.target as Element).closest("button,input")) signal("discovery"); }}>
       <div className="concepts">

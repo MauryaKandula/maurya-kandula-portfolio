@@ -20,17 +20,37 @@ test.describe("V12 ABYSS INFINITY — MK absorption, XERO OS, horizontal exhibit
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(() => {
       try { sessionStorage.removeItem("mz-descent-seen"); } catch {}
+      (window as unknown as { __CWV__?: { lcp: number; cls: number } }).__CWV__ = { lcp: 0, cls: 0 };
+      try {
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries()) {
+            const cwv = (window as unknown as { __CWV__: { lcp: number; cls: number } }).__CWV__;
+            if (e.entryType === "largest-contentful-paint") cwv.lcp = Math.max(cwv.lcp, e.startTime);
+            if (e.entryType === "layout-shift" && !(e as unknown as { hadRecentInput: boolean }).hadRecentInput) {
+              cwv.cls += (e as unknown as { value: number }).value;
+            }
+          }
+        }).observe({ type: "largest-contentful-paint", buffered: true });
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries()) {
+            const cwv = (window as unknown as { __CWV__: { lcp: number; cls: number } }).__CWV__;
+            if (!(e as unknown as { hadRecentInput: boolean }).hadRecentInput) {
+              cwv.cls += (e as unknown as { value: number }).value;
+            }
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+      } catch {}
     });
     await page.goto("/");
     await page.waitForFunction(
       () => {
         const f = Number(window.__MZ__?.form ?? 1);
-        return f > 0.10 && f < 0.68;
+        return f > 0.14 && f < 0.65;
       },
       null,
       { timeout: 10000 },
     );
-    await page.screenshot({ path: "screenshots/tmp/v12-5-intro-symbols.png" });
+    await page.screenshot({ path: "screenshots/tmp/v13-intro-mk.png" });
     const skip = page.getByRole("button", { name: "Skip intro", exact: true });
     if (await skip.isVisible().catch(() => false)) await skip.click();
     await page.waitForFunction(() => Number(window.__MZ__?.form) === 1, null, { timeout: 20000 });
@@ -44,7 +64,10 @@ test.describe("V12 ABYSS INFINITY — MK absorption, XERO OS, horizontal exhibit
     await page.waitForTimeout(1150);
     const yaw1 = await page.evaluate(() => Number(window.__MZ__?.autoYaw ?? 0));
     expect(yaw1 - yaw0).toBeGreaterThan(0.025);
-    await page.screenshot({ path: "screenshots/tmp/v12-5-hero.png" });
+    const cwv = await page.evaluate(() => (window as unknown as { __CWV__?: { lcp: number; cls: number } }).__CWV__);
+    console.log("CWV_1440", JSON.stringify(cwv));
+    expect(Number(cwv?.cls ?? 1)).toBeLessThanOrEqual(0.1);
+    await page.screenshot({ path: "screenshots/tmp/v13-mk-restored-hero.png" });
 
     // Hold-and-drag pauses autoYaw while held
     const control = page.getByRole("button", { name: "MK sculpture", exact: true });

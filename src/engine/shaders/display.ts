@@ -417,27 +417,23 @@ void main(){
   float ndv = clamp(dot(N, V), 0.0, 1.0);
   vec3 R = reflect(-V, N);
 
-  // Dark smoked obsidian-titanium chassis (0) + stepped precision-milled armor crown (2)
-  vec3 chassisTint = mix(vec3(0.010, 0.022, 0.052), vec3(0.004, 0.009, 0.024), uDepth);
-  vec3 armorTint = mix(vec3(0.022, 0.048, 0.105), vec3(0.008, 0.020, 0.052), uDepth);
-  vec3 baseTint = vPart > 1.5 ? armorTint : chassisTint;
+  // Original approved liquid-titanium chrome shading (b6ee05c) + depth adaptation
+  vec3 baseTint = mix(vec3(0.03, 0.07, 0.16), vec3(0.010, 0.024, 0.062), uDepth);
 
   vec3 satin = studioEnv(normalize(R + vec3(0.0, 0.22, 0.0)));
   vec3 clear = studioEnv(R);
-  float F = 0.22 + 0.78 * pow(1.0 - ndv, 3.6);
-  float roleRefl = uRefl * uAnchorLight * mix(1.0, 0.56, uDepth);
-  vec3 metal = baseTint + (satin * 0.34 + clear * 1.65 * (1.0 - aa)) * F * vec3(0.84, 0.93, 1.0) * roleRefl;
+  float F = 0.54 + 0.46 * pow(1.0 - ndv, 4.2);
+  float roleRefl = uRefl * uAnchorLight * mix(1.0, 0.62, uDepth);
+  vec3 metal = baseTint + (satin * 0.55 + clear * 1.25 * (1.0 - aa)) * F * vec3(0.78, 0.88, 1.0) * roleRefl;
 
   vec2 suv = gl_FragCoord.xy / uRes;
   vec3 seen = texture2D(uDye, suv + N.xy * 0.04 * uRefr).rgb;
   float band = dot(R, vec3(0.10, 0.19, 0.0)) + dot(vWorldPos.xy, vec2(-0.063, 0.195)) + 0.10 + 0.13 * sin(uTime * 0.24);
   float strip = exp(-band * band * 85.0) + 0.65 * exp(-abs(band - 0.05) * 65.0);
-  metal += vec3(0.24, 0.48, 0.76) * strip * (1.0 - aa) * roleRefl * uLightPower;
-  float aniso = exp(-pow(abs(dot(R, normalize(vec3(0.28, 0.94, 0.18)))) * 6.5, 2.0)) * (1.0 - aa);
-  metal += vec3(0.32, 0.62, 0.92) * aniso * 0.28 * roleRefl * uLightPower;
+  metal += vec3(0.16, 0.34, 0.56) * strip * (1.0 - aa) * roleRefl * uLightPower;
   float caust = pow(0.5 + 0.5 * sin(vWorldPos.x * 7.5 + uTime * 0.9 + sin(vWorldPos.y * 5.2 - uTime * 0.6)), 6.0);
-  metal += vec3(0.22, 0.78, 1.0) * caust * (1.0 - uDepth * 0.88) * (0.20 + 0.35 * (1.0 - ndv)) * uLightPower * uAnchorLight;
-  metal += seen * vec3(0.45, 0.88, 1.35) * 0.42 * pow(1.0 - ndv, 1.5) * uRefr * uAnchorLight;
+  metal += vec3(0.18, 0.72, 1.0) * caust * (1.0 - uDepth * 0.88) * 0.22 * uLightPower * uAnchorLight;
+  metal += seen * vec3(0.5, 0.9, 1.4) * 0.45 * pow(1.0 - ndv, 1.5) * uRefr * uAnchorLight;
 
   // Post-assembly travelling studio light sweep across MK facets
   if (uIntroSweep > 0.001 && uIntroSweep < 0.999) {
@@ -447,21 +443,13 @@ void main(){
   }
 
   vec3 irid = 0.5 + 0.5 * cos(6.2831 * (vec3(0.55, 0.65, 0.8) + ndv * 0.9 + vDisp * 2.0));
-  metal += irid * vec3(0.05, 0.12, 0.2) * (1.0 - ndv) * 0.50;
+  metal += irid * vec3(0.05, 0.12, 0.2) * (1.0 - ndv) * 0.55;
   float bioRim = uRimBoost * (1.0 + 0.35 * uDepth);
-  metal += vec3(0.18, 0.86, 1.0) * pow(1.0 - ndv, 3.2) * (vPart > 1.5 ? 0.72 : 0.48) * (1.0 - aa * 0.5) * bioRim;
+  metal += vec3(0.16, 0.78, 1.0) * pow(1.0 - ndv, 3.6) * 0.38 * (1.0 - aa * 0.5) * bioRim;
   float signalRim = pow(1.0 - ndv, 2.5) * smoothstep(0.02, 0.28, vForm) * (1.0 - smoothstep(0.55, 0.92, vForm));
   metal += vec3(0.0, 0.92, 1.0) * signalRim * 0.95;
 
-  // Flush-inlaid bioluminescent cyan core channels (aPart == 1.0)
-  if (vPart > 0.5 && vPart < 1.5) {
-    float corePulse = 0.80 + 0.20 * sin(uTime * 1.05 + vLocalPos.x * 2.0);
-    float depthBoost = (0.78 + 0.38 * uDepth) * uRimBoost;
-    vec3 coreCol = vec3(0.02, 0.65, 1.0) * corePulse * depthBoost + vec3(0.70, 0.97, 1.0) * pow(ndv, 1.4) * 0.55;
-    metal = mix(metal, coreCol, 0.88);
-  }
-
-  metal += vec3(0.0, 0.4, 1.0) * uBloom * 0.035 * pow(1.0 - ndv, 2.0);
+  metal += vec3(0.0, 0.4, 1.0) * uBloom * 0.03 * pow(1.0 - ndv, 2.0);
 
   // Transition metallic titanium into refractive midnight-blue water along the eroding shoreline
   vec3 waterEdge = vec3(0.012, 0.062, 0.16) + seen * vec3(0.12, 0.55, 0.85) + vec3(0.26, 0.90, 1.0) * pow(1.0 - ndv, 2.2) * 0.42;

@@ -106,7 +106,7 @@ export default function XeroOsStage() {
     <section id="xero-os" className="block xero-stage" aria-labelledby="xero-os-h">
       <div className="xero-head reveal">
         <div>
-          <p className="eyebrow">03 / Flagship · {xeroOS.status}</p>
+          <p className="eyebrow">CHAPTER III — INTELLIGENCE · {xeroOS.status}</p>
           <h2 id="xero-os-h" className="xero-title">{xeroOS.name}</h2>
           <p className="xero-tagline">{xeroOS.subtitle}</p>
         </div>

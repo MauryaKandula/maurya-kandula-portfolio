@@ -401,8 +401,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
       const cx = group.current ? 0.5 + (group.current.position.x / halfW) * 0.5 : 0.74;
       const cy = group.current ? 0.5 + (group.current.position.y / halfH) * 0.5 : 0.50;
       const shardDirs: [number, number][] = [
-        [-1.52, 0.58], [-0.52, 0.98], [-0.16, -0.96],
-        [0.24, 0.94], [1.56, 0.64], [1.42, -0.88],
+        [-1.25, 0.34], [1.25, -0.28], [-0.95, -0.55], [0.95, 0.55],
       ];
       for (let i = 0; i < shardDirs.length; i++) {
         const [ox, oy] = shardDirs[i];

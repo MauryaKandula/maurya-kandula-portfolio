@@ -211,3 +211,31 @@
     .btn-primary:hover::after { transform: translateX(110%); }
   }
 }
+
+/* ---------- V13 Hero Scroll Descent Thread & Cohesive Architectural Surfaces ---------- */
+.scroll-cue {
+  display: inline-flex; align-items: center; gap: .6rem;
+  font-size: .68rem; letter-spacing: .18em; color: var(--ice);
+  opacity: .84; transition: opacity .25s, color .25s;
+}
+.scroll-cue:hover { opacity: 1; color: var(--cyan); }
+.scroll-cue i {
+  position: relative; display: block; width: 28px; height: 1px;
+  background: rgba(186,243,255,.28); overflow: hidden;
+}
+.scroll-cue i::after {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 45%;
+  background: linear-gradient(90deg, transparent, var(--cyan), #fff);
+  animation: cueSlide 2.2s cubic-bezier(.4,0,.2,1) infinite;
+}
+@keyframes cueSlide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+.engineer .scroll-cue, .reduced .scroll-cue { display: none; }
+@media (prefers-reduced-motion: reduce) { .scroll-cue { display: none; } }
+
+:is(.archive-card, .lab-card, .exhibit-card, .more-card, .xero-tracer, .console-glass) {
+  border-radius: 8px;
+  border-top-color: rgba(186,243,255,.22);
+}
