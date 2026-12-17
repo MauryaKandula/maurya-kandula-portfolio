@@ -5,6 +5,7 @@ test("descent, sound opt-in, session, replay, sculpture and terminal", async ({ 
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => localStorage.setItem("mz-auto", "0"));
   await page.goto("/");
   const entry = page.locator(".entry");
   await expect(entry).toBeVisible();

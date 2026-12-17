@@ -1,7 +1,7 @@
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export const SITE_URL =
-  (process.env.NEXT_PUBLIC_SITE_URL ?? "https://mauryakandula.github.io/maurya-kandula-portfolio").replace(/\/+$/, "");
+  (process.env.NEXT_PUBLIC_SITE_URL ?? "https://mauryakandula.com").replace(/\/+$/, "");
 
 /** Prefixes static public/ assets (like /resume.pdf) when deployed under a GitHub Pages subpath. */
 export function withBase(path: string): string {

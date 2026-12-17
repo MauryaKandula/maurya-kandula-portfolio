@@ -66,7 +66,7 @@ export default function Tools() {
   const [mix, setMix] = useState(readMix);
   const [on, setOn] = useState(false);
   const [remember, setRemember] = useState(() => {
-    try { return typeof window !== "undefined" && localStorage.getItem("mz-auto") === "1"; }
+    try { return typeof window !== "undefined" && localStorage.getItem("mz-auto") !== "0"; }
     catch { return false; }
   });
   const rememberSound = (value: boolean) => {
@@ -82,42 +82,62 @@ export default function Tools() {
     synth.current?.mix(prefs);
     try { localStorage.setItem("mz-mix", JSON.stringify(prefs)); } catch {}
   };
-  const toggle = async () => {
-    if (synth.current) {
-      rememberSound(false);
-      synth.current.dispose();
-      synth.current = null;
-      setOn(false);
-      return;
-    }
-    setError(false);
+  const stop = () => {
+    const engine = synth.current;
+    synth.current = null;
+    engine?.dispose();
+    setOn(false);
+  };
+  const start = async (explicit = false) => {
+    if (!immersive || on || document.hidden) return;
+    let engine = synth.current;
     try {
-      const engine = createSound();
-      synth.current = engine;
-      engine.mix(mix);
-      await engine.resume();
-      if (synth.current !== engine) return;
+      if (!engine) {
+        engine = createSound();
+        synth.current = engine;
+        engine.mix(mix);
+      }
+      if (!await engine.resume() || synth.current !== engine) return;
+      setError(false);
       setOn(true);
-      engine.cue("start");
+      if (explicit) engine.cue("start");
     } catch {
-      synth.current?.dispose();
-      synth.current = null;
-      setError(true);
+      if (synth.current !== engine) return;
+      stop();
+      if (explicit) setError(true);
     }
   };
+  const toggle = () => {
+    rememberSound(!on);
+    if (on) stop();
+    else void start(true);
+  };
   const master = useEffectEvent((enable: boolean) => {
-    if (!enable) rememberSound(false);
-    if (enable !== !!synth.current) void toggle();
+    rememberSound(enable);
+    if (enable) void start(true);
+    else stop();
+  });
+  const attempt = useEffectEvent(() => {
+    if (remember && !on && !reduced) void start();
   });
   useEffect(() => {
-    const policy = navigator as Navigator & { getAutoplayPolicy?: (type: "audiocontext") => string };
-    if (immersive && !reduced && remember && policy.getAutoplayPolicy?.("audiocontext") === "allowed") {
-      // Defer startup until the mode has settled, including the dev StrictMode remount.
-      let active = true;
-      queueMicrotask(() => { if (active) master(true); });
-      return () => { active = false; };
-    }
-  }, [immersive, reduced, remember]);
+    if (!immersive || reduced || !remember || on) return;
+    let active = true;
+    const gesture = (e: MouseEvent | KeyboardEvent) => {
+      if (!e.isTrusted || e.altKey || e.metaKey || e.ctrlKey) return;
+      if (e instanceof KeyboardEvent && (e.repeat || !["Enter", " "].includes(e.key))) return;
+      if (e.target instanceof Element && e.target.closest(".silent,.entry-sound,.mode-toggle,.tools,input,textarea,[contenteditable]")) return;
+      attempt();
+    };
+    queueMicrotask(() => { if (active) attempt(); });
+    window.addEventListener("click", gesture, true);
+    window.addEventListener("keydown", gesture, true);
+    return () => {
+      active = false;
+      window.removeEventListener("click", gesture, true);
+      window.removeEventListener("keydown", gesture, true);
+    };
+  }, [immersive, reduced, remember, on]);
   useEffect(() => {
     const off = listen(action => {
       if (action === "enable" || action === "silence") master(action === "enable");
@@ -199,7 +219,7 @@ export default function Tools() {
           <Commands close={() => setView(null)} />
           <button type="button" className="btn-ghost" onClick={() => setView("Terminal")}>Open terminal · &gt;_</button>
         </> : <>
-          <button type="button" className="btn mode-toggle" aria-pressed={on} onClick={toggle}>Sound {on ? "on" : "off"} <span className="pip" /></button>
+          <button type="button" className="btn mode-toggle" disabled={!immersive} aria-pressed={on} onClick={toggle}>Sound {on ? "on" : "off"} <span className="pip" /></button>
           {(["music", "effects"] as const).map(k => {
             const level = `${k}Level` as const;
             const label = k === "music" ? "Music" : "Effects";
@@ -210,10 +230,10 @@ export default function Tools() {
               <output>{mix[level]}%</output>
             </div>;
           })}
-          {immersive && !reduced && (on || remember) && <label className="remember">
-            <input type="checkbox" checked={remember} onChange={e => rememberSound(e.target.checked)} /> Resume sound when the browser allows
+          {immersive && !reduced && <label className="remember">
+            <input type="checkbox" checked={remember} onChange={e => { rememberSound(e.target.checked); if (!on && !e.target.checked) stop(); }} /> Resume sound when the browser allows
           </label>}
-          <small>Your mix is saved on this device. Muting clears automatic playback. Engineer Mode starts silent.</small>
+          <small>Your mix is saved on this device. Muting clears automatic playback. Engineer Mode stays silent.</small>
           {home && immersive && !reduced &&
             <button className="btn-ghost" type="button" onClick={() => {
               setView(null);

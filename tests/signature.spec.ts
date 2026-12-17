@@ -4,6 +4,7 @@ test("pulse, opt-in audio, local mix and silent mode switch", async ({ page }) =
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.addInitScript(() => {
+    localStorage.setItem("mz-auto", "0");
     let meter: AnalyserNode | undefined;
     const counts = { opened: 0, closed: 0, voices: 0, get peak() {
       if (!meter) return 0;

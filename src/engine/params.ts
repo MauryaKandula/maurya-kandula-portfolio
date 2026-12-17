@@ -41,7 +41,8 @@ export const defaults = {
     ] },
   camera: { movement: 0.85 },
   animation: { duration: 1, descent: 3.95, trailMs: 92, rippleMs: 320 },
-  sound: { music: true, effects: true, musicLevel: 38, effectsLevel: 32 },
+  sound: { music: true, effects: true, musicLevel: 25, effectsLevel: 32 },
+  audioFadeSeconds: 2.5,
   render: { resolutionScale: 1 },
 };
 

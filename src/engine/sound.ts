@@ -117,20 +117,32 @@ export function createSound() {
       (name === "hover" || name === "chapter" ? 0.029 : 0.11) / (i + 1), i * 0.2 - 0.15));
   };
   let suspendTimer: ReturnType<typeof setTimeout>;
-  const fade = () => master.gain.setTargetAtTime(0, ctx.currentTime, 0.025);
+  let started = false;
+  const fade = () => {
+    master.gain.cancelScheduledValues(ctx.currentTime);
+    master.gain.setTargetAtTime(0, ctx.currentTime, 0.025);
+  };
   const resume = async () => {
     clearTimeout(suspendTimer);
     await ctx.resume();
-    if (!closed && !document.hidden) master.gain.setTargetAtTime(1, ctx.currentTime, 0.08);
+    if (closed || document.hidden || ctx.state !== "running") return false;
+    if (!started) {
+      started = true;
+      master.gain.setValueAtTime(0, ctx.currentTime);
+      master.gain.linearRampToValueAtTime(1, ctx.currentTime + params.audioFadeSeconds);
+    }
+    return true;
   };
   const visibility = () => {
     if (document.hidden) {
       fade();
       suspendTimer = setTimeout(() => { if (!closed && document.hidden) void ctx.suspend(); }, 150);
-    } else void resume().catch(() => {});
+    } else if (started) void resume().then(ok => {
+      if (ok) master.gain.setTargetAtTime(1, ctx.currentTime, 0.12);
+    }).catch(() => {});
   };
   const recover = () => {
-    if (ctx.state !== "running" && !document.hidden) void resume().catch(() => {});
+    if (started && ctx.state !== "running" && !document.hidden) void resume().catch(() => {});
   };
   document.addEventListener("visibilitychange", visibility);
   window.addEventListener("pointerdown", recover);

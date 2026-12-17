@@ -5,6 +5,10 @@ import { SITE_URL } from "@/lib/siteConfig";
 export default function Page() {
   const profile = {
     "@context": "https://schema.org", "@type": "ProfilePage", url: SITE_URL + "/",
+    isPartOf: {
+      "@type": "WebSite", "@id": SITE_URL + "/#website", url: SITE_URL + "/",
+      name: "Maurya Kandula", alternateName: "MAURYA / ZERO",
+    },
     mainEntity: {
       "@type": "Person", "@id": SITE_URL + "/#maurya", name: "Maurya Kandula",
       alternateName: identity.fullName, url: SITE_URL + "/", sameAs: [identity.github],

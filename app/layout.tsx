@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     type: "website",
     url: baseUrl + "/",
     siteName: "MAURYA / ZERO — Maurya Kandula",
-    title: "Maurya Kandula — Software Engineering · Full-Stack · Applied AI",
+    title: "Maurya Kandula | Software Engineering Portfolio",
     description:
       "Real-time GPU fluid simulation, sculptural 3D MK identity, 14 verified engineering projects, 11 technical case studies, and interactive Engineering Lab.",
     images: [
@@ -55,7 +55,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Maurya Kandula — Software Engineering · Full-Stack · Applied AI",
+    title: "Maurya Kandula | Software Engineering Portfolio",
     description: "Interactive 3D engineering portfolio with 14 verified projects, 11 case studies, and ATS resume.",
     images: [`${baseUrl}/og-image.png`],
   },
