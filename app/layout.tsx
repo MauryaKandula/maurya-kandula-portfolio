@@ -15,11 +15,11 @@ export const metadata: Metadata = {
   alternates: { canonical: baseUrl + "/" },
   metadataBase: new URL(baseUrl),
   title: {
-    default: "Maurya Kandula — Software Engineering · Full-Stack · Applied AI",
+    default: "Maurya Kandula | Software Engineering Portfolio",
     template: "%s | Maurya Kandula",
   },
   description:
-    "Engineering the unexpected. Interactive 3D engineering portfolio of Kandula Paul Saketh Maurya (B.Tech CSE, Andhra University): full-stack web systems, native Windows desktop software, applied AI, and WebGL graphics.",
+    "Maurya Kandula (Kandula Paul Saketh Maurya), B.Tech CSE at Andhra University. Explore full-stack projects, Windows tools, applied AI and interactive WebGL demos.",
   keywords: [
     "Maurya Kandula",
     "Kandula Paul Saketh Maurya",

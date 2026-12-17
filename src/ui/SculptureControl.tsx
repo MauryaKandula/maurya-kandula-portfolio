@@ -11,17 +11,23 @@ export default function SculptureControl() {
     const el = ref.current!;
     const d = state.sculpture;
     let id = -1, x = 0, y = 0, stamp = 0, touch = false, started = false;
-    const finish = () => {
+    const finish = (event?: Event) => {
+      if (event instanceof PointerEvent && event.pointerId !== id) return;
+      if (event && (event.type !== "pointerup" || event.timeStamp - stamp > 100)) d.vx = d.vy = 0;
       if (id >= 0 && el.hasPointerCapture(id)) el.releasePointerCapture(id);
       id = -1; d.active = false; started = false;
       el.removeAttribute("data-held");
       document.documentElement.classList.remove("holding-mk");
     };
     const down = (e: PointerEvent) => {
-      if (e.button !== 0 || id >= 0 || !d.hit?.(e.clientX, e.clientY)) return;
+      if (e.button !== 0 || id >= 0 || state.intro < 0.96 || !(e.target instanceof Element)
+        || e.target.closest("a,button,input,select,textarea,dialog,[role=button],.pv-shell,.ask-root,.mobile-drawer")
+        || !d.hit?.(e.clientX, e.clientY)) return;
+      if (e.pointerType !== "touch") e.preventDefault();
       id = e.pointerId; x = e.clientX; y = e.clientY; stamp = e.timeStamp;
       touch = e.pointerType === "touch";
-      if (!touch) { d.active = true; el.setPointerCapture(id); }
+      d.active = !touch;
+      el.setPointerCapture(id);
       d.vx = d.vy = 0;
     };
     const move = (e: PointerEvent) => {
@@ -30,7 +36,7 @@ export default function SculptureControl() {
       if (touch && !d.active) {
         if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 6) { finish(); return; }
         if (Math.abs(dx) < 6) return;
-        d.active = true; el.setPointerCapture(id);
+        d.active = true;
       }
       if (!d.active) return;
       if (!started) { signal("discovery"); started = true; }
@@ -49,7 +55,7 @@ export default function SculptureControl() {
       el.style.width = `${d.width}px`; el.style.height = `${d.height}px`;
       el.style.visibility = state.intro > 0.96 ? "visible" : "hidden";
     }, 110);
-    el.addEventListener("pointerdown", down);
+    window.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", finish);
     el.addEventListener("pointercancel", finish);
@@ -57,7 +63,7 @@ export default function SculptureControl() {
     window.addEventListener("blur", finish);
     return () => {
       finish(); off(); d.yaw = d.pitch = d.vx = d.vy = 0;
-      el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", finish); el.removeEventListener("pointercancel", finish);
       el.removeEventListener("lostpointercapture", finish); window.removeEventListener("blur", finish);
     };

@@ -87,7 +87,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
 
   useEffect(() => {
     state.sculpture.hit = (x, y) => {
-      if (!mesh.current || subdued) return false;
+      if (!mesh.current || !cameraRef.current || subdued) return false;
       spatial.pointer.set(x / window.innerWidth * 2 - 1, 1 - y / window.innerHeight * 2);
       spatial.ray.setFromCamera(spatial.pointer, cameraRef.current!);
       return spatial.ray.intersectObject(mesh.current, false).length > 0;
@@ -202,6 +202,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     cam.fov = FOV + (1 - introE) * 8 + pS * 6 * move;
     cam.updateProjectionMatrix();
     cam.lookAt(0, pS * -0.3 * move, 0);
+    cam.updateMatrixWorld();
 
     const halfH = Math.tan((FOV * Math.PI) / 360) * CAM_Z;
     const halfW = halfH * aspect;
@@ -227,7 +228,8 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
       const descent = smooth(Math.min(1, pS * 24));
       const nx = wide ? o.x : 0.5 + descent * 0.36;
       const ny = wide ? o.y : (top + stageH * 0.5) / size.height * (1 - descent) + 0.14 * descent;
-      const height = wide ? o.height : stageH / size.height * 0.76 * (1 - descent) + 0.085 * descent;
+      const height = wide ? Math.min(o.height, aspect * Math.min(0.235, (1 - nx) * 0.82))
+        : stageH / size.height * 0.76 * (1 - descent) + Math.min(0.075, aspect * 0.12) * descent;
       const z = o.depth;
       spatial.rayPoint.set((nx * 2 - 1) * introE, (1 - ny * 2) * introE, 0.5).unproject(cam).sub(cam.position).normalize();
       const distance = (z - cam.position.z) / spatial.rayPoint.z;
@@ -240,10 +242,8 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
 
     const rotPhase = (t * Math.PI * 2) / MOTION.ambient.rotationPeriodSec;
     const scrollSpinY = pS * Math.PI * 2 * P.ocean.turns;
-    springs.inspect.target = state.sculpture.yaw;
     springs.night.target = state.night ? 1 : 0;
     const night = springs.night.step(dt);
-    const turn = springs.inspect.step(dt);
     springs.ry.target = scrollSpinY + (ptr.x - 0.5) * 0.48 * move + Math.sin(rotPhase) * 0.08;
     springs.rx.target = -(ptr.y - 0.5) * 0.30 * move + Math.cos(rotPhase * 0.85) * 0.05;
     const drag = state.sculpture;
@@ -254,6 +254,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     }
     drag.pitch = THREE.MathUtils.clamp(drag.pitch, -P.ocean.tiltLimit, P.ocean.tiltLimit);
     springs.inspect.target = drag.yaw;
+    const turn = springs.inspect.step(dt);
     g.rotation.set(springs.rx.step(dt) + drag.pitch, springs.ry.step(dt) + turn - (1 - introE) * 0.62, 0);
     g.updateWorldMatrix(true, true);
     spatial.box.setFromObject(g);
