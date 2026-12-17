@@ -87,6 +87,10 @@ vec3 backdrop(vec2 uv, float asp, float depth){
   float ridgeH = 0.15 + 0.055 * sin(uv.x * 7.2 + uScroll * 1.4) + 0.025 * cos(uv.x * 19.0 - 0.8);
   float ridge = (1.0 - smoothstep(ridgeH - 0.012, ridgeH + 0.025, uv.y)) * ridgeMask;
   base = mix(base, vec3(0.002, 0.007, 0.020), ridge * 0.65);
+  // Mid-distance bioluminescent sonar datum arcs drifting gently with scroll
+  float arcR = length((uv - vec2(uMono.x, uMono.y - 0.08 + uScroll * 0.08)) * vec2(asp, 1.0));
+  float sonar = exp(-abs(arcR - 0.44) * 95.0) + 0.6 * exp(-abs(arcR - 0.72) * 80.0);
+  base += vec3(0.0, 0.42, 0.78) * sonar * 0.085 * (1.0 - 0.3 * depth);
   // Subtle architectural grid fade
   vec2 g = vec2(uv.x * asp, uv.y) * 14.0 + vec2(0.0, uScroll * 3.0);
   vec2 f = abs(fract(g) - 0.5);
@@ -370,6 +374,8 @@ void main(){
   vec3 irid = 0.5 + 0.5 * cos(6.2831 * (vec3(0.55, 0.65, 0.8) + ndv * 0.9 + vDisp * 2.0));
   metal += irid * vec3(0.05, 0.12, 0.2) * (1.0 - ndv) * 0.55;
   metal += vec3(0.18, 0.82, 1.0) * pow(1.0 - ndv, 3.4) * 0.42 * (1.0 - aa * 0.5);
+  float signalRim = pow(1.0 - ndv, 2.5) * smoothstep(0.02, 0.28, vForm) * (1.0 - smoothstep(0.55, 0.92, vForm));
+  metal += vec3(0.0, 0.9, 1.0) * signalRim * 0.95;
   metal += vec3(0.1, 0.5, 1.0) * (1.0 - vForm) * 0.25;
   metal += vec3(0.0, 0.4, 1.0) * uBloom * 0.03 * pow(1.0 - ndv, 2.0);
 

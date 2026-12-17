@@ -6,6 +6,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { coreStrengths, identity, projects, milestones, journeys } from "@/data/projects";
 import { MOTION, motionDuration } from "@/engine/motionConfig";
 import { withBase } from "@/lib/siteConfig";
+import { onTick } from "@/engine/clock";
+import { state } from "@/engine/state";
 import { attachOceanPath } from "@/engine/oceanPath";
 import { Encounter, useDescent } from "./Descent";
 import Chapters from "./Chapters";
@@ -49,8 +51,32 @@ export default function HomeView() {
           scrollTrigger: { trigger: el, start: "top 90%", once: true },
         });
       });
+      if (window.innerWidth > 960) {
+        gsap.utils.toArray<HTMLElement>(".xero-tracer, .flagships, .console-glass, .more-card").forEach((el) => {
+          gsap.fromTo(
+            el,
+            { y: 18 },
+            { y: -12, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: 1.1 } },
+          );
+        });
+      }
     }, root);
-    return () => ctx.revert();
+    let px = 0, py = 0;
+    const offParallax = onTick((dt) => {
+      const el = root.current;
+      if (!el) return;
+      const tx = (state.pointer.x - 0.5) * 2;
+      const ty = (state.pointer.y - 0.5) * 2;
+      const k = 1 - Math.exp(-dt * 5.5);
+      px += (tx - px) * k;
+      py += (ty - py) * k;
+      el.style.setProperty("--px", px.toFixed(4));
+      el.style.setProperty("--py", py.toFixed(4));
+    }, 50);
+    return () => {
+      offParallax();
+      ctx.revert();
+    };
   }, [immersive, reduced]);
 
   useEffect(() => immersive && !reduced ? attachOceanPath() : undefined, [immersive, reduced]);
@@ -85,7 +111,7 @@ export default function HomeView() {
             <p className="hero-intro">{identity.intro}</p>
             <div className="hero-cta">
               <MagneticLink primary href="#xero-os" cursor="Explore">Explore Work</MagneticLink>
-              <MagneticLink href={resumeHref} download="Maurya_Kandula_Resume.pdf" cursor="PDF">Resume</MagneticLink>
+              <MagneticLink href={resumeHref} download="Maurya_Kandula_Resume.pdf" cursor="PDF">Download Résumé</MagneticLink>
               <Link href="/hire" className="hero-inline-link" data-cursor="Hire">Hiring Centre ↗</Link>
               <a href={identity.github} target="_blank" rel="noreferrer" className="hero-inline-link" data-cursor="GitHub">GitHub ↗</a>
             </div>

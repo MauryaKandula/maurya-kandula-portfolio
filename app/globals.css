@@ -95,8 +95,8 @@ html:has(.tool-dialog[open]) .pulse-cursor { display: none; }
 
 /* ---------- Hero ---------- */
 .hero { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 7rem var(--pad) 4rem; }
-.hero-inner { width: 100%; max-width: 1440px; margin: 0 auto; }
-.hero-content { max-width: min(610px, 46vw); }
+.hero-inner { width: 100%; max-width: min(1760px, 94vw); margin: 0 auto; }
+.hero-content { max-width: min(680px, 48vw); }
 .hero h1 { font-weight: 700; line-height: .90; }
 .tagline { display: block; font-size: clamp(3.0rem, 8.1vw, 8.2rem); letter-spacing: -.045em; text-transform: uppercase; text-shadow: 0 8px 54px rgba(1,4,12,.82); }
 .tl { display: block; white-space: nowrap; }
@@ -122,7 +122,7 @@ html:has(.tool-dialog[open]) .pulse-cursor { display: none; }
 .btn-ghost:hover { border-color: var(--cyan); color: #fff; }
 
 /* ---------- Shared Section & Card Surfaces ---------- */
-.block { padding: clamp(4rem, 10vh, 7.5rem) var(--pad); max-width: 1400px; margin: 0 auto; }
+.block { padding: clamp(4rem, 10vh, 7.5rem) var(--pad); max-width: min(1760px, 94vw); margin: 0 auto; }
 .eyebrow { font-family: var(--f-mono); font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; color: var(--cyan); margin-bottom: .75rem; }
 .block h2, .page-hero h1 { font-size: clamp(1.9rem, 4.4vw, 3.8rem); line-height: 1.04; letter-spacing: -.035em; font-weight: 700; max-width: 22ch; margin-bottom: 1.5rem; }
 .section-head-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.2rem; flex-wrap: wrap; margin-bottom: 2rem; }
@@ -300,7 +300,7 @@ html:has(.tool-dialog[open]) .pulse-cursor { display: none; }
 .gh-pill { color: var(--ice); border: 1px solid rgba(186,243,255,.25); padding: .14rem .45rem; border-radius: 999px; }
 
 /* ---------- Inner Pages (Archive, Case Study, Lab, Resume) ---------- */
-.page-main { max-width: 1360px; margin: 0 auto; padding: 7rem var(--pad) 4rem; display: grid; gap: 2.5rem; }
+.page-main { max-width: min(1720px, 94vw); margin: 0 auto; padding: 7rem var(--pad) 4rem; display: grid; gap: 2.5rem; }
 .page-hero { display: grid; gap: .9rem; }
 .archive-controls { display: grid; gap: 1rem; margin-top: .6rem; }
 .search-box input { width: 100%; max-width: 520px; padding: .85rem 1.1rem; border-radius: 14px; border: 1px solid rgba(186,243,255,.24); background: rgba(9,16,35,.84); color: var(--text); font: 400 .96rem var(--f-display); }
@@ -412,7 +412,11 @@ html.has-cursor:not(:has(dialog[open])), html.has-cursor:not(:has(dialog[open]))
 .engineer .block { padding-top: 2.5rem; padding-bottom: 2.5rem; }
 .engineer .strength-card:hover, .engineer .gh-card:hover { transform: none; }
 
-.home-main { overflow-x: clip; overflow-wrap: anywhere; }
+.home-main { overflow-x: clip; overflow-wrap: anywhere; perspective: 1400px; --px: 0; --py: 0; }
+[data-mode="immersive"]:not(.reduced) :is(.xero-tracer, .flagships, .sknet-inspector, .console-glass, .more-card) {
+  transform: translate3d(calc(var(--px) * -4px), calc(var(--py) * -3px), 0);
+  box-shadow: 0 28px 80px rgba(1,4,12,.58), inset 0 1px 0 rgba(199,244,255,.22);
+}
 .exhibit-card > *, .pv-shell, .pv-shell > *, .exhibition-list > * { min-width: 0; }
 .exhibition-list { grid-template-columns: minmax(0, 1fr); }
 .exhibit-card { background: linear-gradient(125deg, #101f3be8, #050c1ee8 60%, #08172de8); }
@@ -479,8 +483,8 @@ html.has-cursor:not(:has(dialog[open])), html.has-cursor:not(:has(dialog[open]))
   .milestones { margin: 1.1rem 0; }
   .milestones a { padding-bottom: .75rem; }
   .foot { padding-top: 1.2rem; padding-bottom: 4.4rem; gap: .75rem; }
-  .ask-root { right: .75rem; bottom: max(.75rem, env(safe-area-inset-bottom)); }
-  .ask-fab { padding: .56rem .9rem; font-size: .78rem; min-height: 44px; }
+  .ask-root { right: .65rem; bottom: max(.65rem, env(safe-area-inset-bottom)); }
+  .ask-fab { padding: .48rem .78rem; font-size: .74rem; min-height: 40px; background: rgba(7,14,32,.86); }
   .ask-panel { width: calc(100vw - 1.5rem); max-height: min(72dvh, 520px); }
   .foot { padding-bottom: 5.5rem; }
   .exhibit-card { padding: 1rem; }

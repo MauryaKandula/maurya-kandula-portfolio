@@ -14,13 +14,21 @@ export default function Flagships() {
   const drag = useRef({ x: 0, left: 0, time: 0, speed: 0 });
   const [index, setIndex] = useState(0);
 
+  const slideMetrics = (el: HTMLDivElement) => {
+    const items = Array.from(el.children) as HTMLElement[];
+    const step = items.length > 1 ? items[1].offsetLeft - items[0].offsetLeft : el.clientWidth;
+    return { items, step: Math.max(1, step) };
+  };
+
   const go = (i: number) => {
     const el = rail.current;
     if (!el) return;
     const clamped = Math.max(0, Math.min(slides.length - 1, i));
     if (clamped !== index) signal("slide");
+    const { items } = slideMetrics(el);
+    const left = items[clamped]?.offsetLeft ?? clamped * el.clientWidth;
     el.scrollTo({
-      left: clamped * el.clientWidth,
+      left,
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches || el.closest(".engineer") ? "instant" : "smooth",
     });
   };
@@ -30,8 +38,9 @@ export default function Flagships() {
     if (!el || !el.dataset.drag) return;
     delete el.dataset.drag;
     const d = drag.current;
+    const { step } = slideMetrics(el);
     const coast = now - d.time < 110 ? d.speed * 180 : 0;
-    go(Math.round((el.scrollLeft + Math.max(-el.clientWidth / 2, Math.min(el.clientWidth / 2, coast))) / el.clientWidth));
+    go(Math.round((el.scrollLeft + Math.max(-step / 2, Math.min(step / 2, coast))) / step));
   };
 
   return (
@@ -40,6 +49,9 @@ export default function Flagships() {
         <span className="mono" aria-live="polite">
           EXHIBITION · {String(index + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}
         </span>
+        <div className="flag-progress" aria-hidden="true">
+          <span style={{ width: `${((index + 1) / slides.length) * 100}%` }} />
+        </div>
         <div className="flag-dots" role="tablist" aria-label="Select flagship project">
           {slides.map((p, i) => (
             <button
@@ -73,9 +85,9 @@ export default function Flagships() {
           go(index + (e.key === "ArrowRight" ? 1 : -1));
         }}
         onScroll={(e) => {
-          const w = e.currentTarget.clientWidth;
-          if (!w) return;
-          const next = Math.round(e.currentTarget.scrollLeft / w);
+          const el = e.currentTarget;
+          const { step } = slideMetrics(el);
+          const next = Math.round(el.scrollLeft / step);
           if (next !== index && next >= 0 && next < slides.length) setIndex(next);
         }}
         onPointerDown={(e) => {

@@ -50,9 +50,14 @@ test.describe("immersive desktop & 3D MK scroll rotation", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.waitForTimeout(300);
 
-    // Measure initial MK rotationY at top of page
+    // Measure slow idle auto-rotation while stationary at top of page
     const topStats = await stats(page);
     const rotTop = Number(topStats?.rotationY ?? 0);
+    await page.waitForTimeout(1100);
+    const idleStats = await stats(page);
+    const rotIdle = Number(idleStats?.rotationY ?? 0);
+    expect(rotIdle - rotTop).toBeGreaterThan(0.03);
+    expect(rotIdle - rotTop).toBeLessThan(0.35);
 
     // Pointer fluid sweep + click ripple
     await page.mouse.move(320, 480);
@@ -64,9 +69,10 @@ test.describe("immersive desktop & 3D MK scroll rotation", () => {
     await page.mouse.click(1060, 430);
     await page.waitForTimeout(300);
 
-    // Scroll downward deeply and verify 3D MK rotates progressively around Y-axis
+    // Scroll downward deeply: fluid dissolves MK without scroll-driven 360-deg spin
     const docHeight = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
     await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(docHeight * 0.5));
+    await expect.poll(() => page.evaluate(() => Number(window.__MZ__?.liquid ?? 0))).toBeGreaterThan(0.75);
     await page.waitForTimeout(1400);
     const midStats = await stats(page);
     const rotMid = Number(midStats?.rotationY ?? 0);
@@ -77,18 +83,14 @@ test.describe("immersive desktop & 3D MK scroll rotation", () => {
     const botStats = await stats(page);
     const rotBot = Number(botStats?.rotationY ?? 0);
 
-    // Scroll back upward to top and verify reverse rotation
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.waitForTimeout(1500);
     const revStats = await stats(page);
     const rotRev = Number(revStats?.rotationY ?? 0);
 
-    console.log("MK_3D_ROTATION", JSON.stringify({ rotTop, rotMid, rotBot, rotRev }));
+    console.log("MK_IDLE_AND_SCROLL", JSON.stringify({ rotTop, rotIdle, rotMid, rotBot, rotRev }));
     console.log("DESKTOP STATS", JSON.stringify(botStats));
-    expect(rotMid).toBeGreaterThan(rotTop + 1.5);
-    expect(rotBot).toBeGreaterThan(rotMid + 1.5);
-    expect(rotBot - rotTop).toBeGreaterThan(4.2); // Approaching full 2π (6.28 rad) across scroll
-    expect(rotRev).toBeLessThan(rotMid - 1.2); // Reverses naturally when scrolling upward
+    expect(Math.abs(rotBot - rotTop)).toBeLessThan(1.2); // Scroll no longer spins MK 360 deg
   });
 
   test("interactive skills network, More-to-Come section, and Engineer Mode parity", async ({ page }) => {

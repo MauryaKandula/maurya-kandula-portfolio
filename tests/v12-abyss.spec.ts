@@ -24,25 +24,45 @@ test.describe("V12 ABYSS INFINITY — MK absorption, XERO OS, horizontal exhibit
     await page.waitForFunction(() => Number(window.__MZ__?.form) === 1, null, { timeout: 20000 });
     await page.waitForTimeout(800);
 
-    // 0% Solid state
+    // 0% Solid state + idle auto-rotation advances smoothly and pauses while held
     const solid = await page.evaluate(() => window.__MZ__);
     expect(Number(solid?.liquid ?? 1)).toBeLessThan(0.05);
     expect(solid?.meshVisible).toBe(true);
-    await page.screenshot({ path: "screenshots/tmp/v12-absorb-0-solid.png" });
+    const yaw0 = Number(solid?.autoYaw ?? 0);
+    await page.waitForTimeout(900);
+    const yaw1 = await page.evaluate(() => Number(window.__MZ__?.autoYaw ?? 0));
+    expect(yaw1 - yaw0).toBeGreaterThan(0.025);
+    await page.screenshot({ path: "screenshots/tmp/v12-1-hero.png" });
 
-    // Trigger rapid downward scroll -> mid & full dissolution
+    // Hold-and-drag pauses autoYaw while held
+    const control = page.getByRole("button", { name: "MK sculpture", exact: true });
+    const box = (await control.boundingBox())!;
+    for (const f of [0.2, 0.35, 0.7, 0.85]) {
+      await page.mouse.move(box.x + box.width * f, box.y + box.height * 0.5);
+      await page.mouse.down();
+      await page.waitForTimeout(80);
+      if (await page.evaluate(() => !!(window.__MZ__?.sculpture as { held: boolean })?.held)) break;
+      await page.mouse.up();
+    }
+    const heldYawStart = await page.evaluate(() => Number(window.__MZ__?.autoYaw ?? 0));
+    await page.waitForTimeout(350);
+    const heldYawEnd = await page.evaluate(() => Number(window.__MZ__?.autoYaw ?? 0));
+    expect(Math.abs(heldYawEnd - heldYawStart)).toBeLessThan(0.002);
+    await page.mouse.up();
+
+    // Trigger rapid downward scroll -> mid & full dissolution WITHOUT scroll-driven spin
     await page.evaluate(() => window.scrollBy({ top: 520, behavior: "instant" }));
     await page.waitForTimeout(110);
-    await page.screenshot({ path: "screenshots/tmp/v12-absorb-mid.png" });
+    await page.screenshot({ path: "screenshots/tmp/v12-1-absorb-mid.png" });
     await page.evaluate(() => window.scrollBy({ top: 520, behavior: "instant" }));
     await expect.poll(() => page.evaluate(() => Number(window.__MZ__?.liquid ?? 0))).toBeGreaterThan(0.75);
-    await page.screenshot({ path: "screenshots/tmp/v12-absorb-full.png" });
+    await page.screenshot({ path: "screenshots/tmp/v12-1-absorb-full.png" });
 
     // Wait for scroll stop -> reconstruction -> exact solid restoration
     await expect.poll(() => page.evaluate(() => Number(window.__MZ__?.liquid ?? 1)), { timeout: 6000 }).toBeLessThan(0.04);
     const restored = await page.evaluate(() => window.__MZ__);
     expect(restored?.meshVisible).toBe(true);
-    await page.screenshot({ path: "screenshots/tmp/v12-absorb-restored.png" });
+    await page.screenshot({ path: "screenshots/tmp/v12-1-restored.png" });
 
     // Interrupted scroll reversal (down -> immediate up -> settle)
     await page.evaluate(() => window.scrollBy({ top: 460, behavior: "instant" }));
@@ -64,23 +84,29 @@ test.describe("V12 ABYSS INFINITY — MK absorption, XERO OS, horizontal exhibit
 
     await page.locator("#xero-os").scrollIntoViewIfNeeded();
     await page.getByRole("button", { name: /Inspect CPU spike/ }).click();
-    await page.getByRole("button", { name: /Permission Decision/ }).click();
-    await expect(page.locator(".xero-inspector")).toContainText("Polkit");
-    await page.screenshot({ path: "screenshots/tmp/v12-xero-os.png" });
+    await page.getByRole("button", { name: /D-Bus \/ Polkit Boundary/ }).click();
+    await expect(page.locator(".xero-inspector")).toContainText("Isolated session privilege boundary");
+    await page.screenshot({ path: "screenshots/tmp/v12-1-xero-os.png" });
 
-    // Horizontal exhibition navigation
+    // Horizontal exhibition navigation & desktop partial next-slide peek
     const flag = page.locator("#work .flagships");
     await flag.scrollIntoViewIfNeeded();
+    const peek = await flag.evaluate((el) => {
+      const rail = el.querySelector(".flag-rail") as HTMLElement;
+      const slide = el.querySelector(".flag-slide") as HTMLElement;
+      return { railW: rail.clientWidth, slideW: slide.clientWidth };
+    });
+    expect(peek.slideW).toBeLessThan(peek.railW);
     await flag.getByRole("button", { name: "Next flagship" }).click();
     await expect(flag.locator(".flag-nav")).toContainText("02 / 06");
     await flag.getByRole("tab", { name: "Show DeepGuard" }).click();
     await expect(flag.locator(".flag-nav")).toContainText("04 / 06");
-    await page.screenshot({ path: "screenshots/tmp/v12-exhibition.png" });
+    await page.screenshot({ path: "screenshots/tmp/v12-1-exhibition.png" });
 
     // Final signal capture
     await page.locator("#contact").scrollIntoViewIfNeeded();
     await page.waitForTimeout(1600);
-    await page.screenshot({ path: "screenshots/tmp/v12-signal.png" });
+    await page.screenshot({ path: "screenshots/tmp/v12-1-signal.png" });
   });
 
   test("responsive sweep across 360px-2560px with compact mobile height & Ask Maurya clearance", async ({ page }) => {
@@ -110,9 +136,15 @@ test.describe("V12 ABYSS INFINITY — MK absorption, XERO OS, horizontal exhibit
     expect(mobileMetrics.totalH).toBeLessThan(11500);
     expect(mobileMetrics.xeroTop).toBeLessThan(1650);
     expect(mobileMetrics.overlapsCta).toBe(false);
-    await page.screenshot({ path: "screenshots/tmp/v12-mobile-hero.png" });
+    await page.screenshot({ path: "screenshots/tmp/v12-1-mobile-hero.png" });
     await page.locator("#xero-os").scrollIntoViewIfNeeded();
     await page.waitForTimeout(450);
-    await page.screenshot({ path: "screenshots/tmp/v12-mobile-xero.png" });
+    await page.screenshot({ path: "screenshots/tmp/v12-1-mobile-xero.png" });
+    await page.setViewportSize({ width: 2560, height: 1080 });
+    await page.goto("/");
+    const skipUltra = page.getByRole("button", { name: "Skip intro", exact: true });
+    if (await skipUltra.isVisible().catch(() => false)) await skipUltra.click();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: "screenshots/tmp/v12-1-ultrawide-hero.png" });
   });
 });

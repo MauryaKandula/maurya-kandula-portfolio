@@ -16,8 +16,13 @@ test("MK titanium preview captures + rotation check", async ({ page }) => {
   await page.screenshot({ path: "screenshots/mk-titanium-front.png" });
   const top = Number((await stats(page))?.rotationY ?? 0);
 
+  await page.waitForTimeout(1100);
+  const idle = Number((await stats(page))?.rotationY ?? 0);
+  expect(idle - top).toBeGreaterThan(0.03);
+  expect(idle - top).toBeLessThan(0.35);
+
   const h = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-  // quarter-turn view of side profile + bevels (scroll ~ 25%)
+  // quarter-turn view of side profile + bevels via scroll dissolution check
   await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), 0);
   await page.evaluate(() => { (window as unknown as { __force?: number }).__force = 1; });
   await page.mouse.move(900, 400);
@@ -32,9 +37,8 @@ test("MK titanium preview captures + rotation check", async ({ page }) => {
   await page.waitForTimeout(1600);
   const rev = Number((await stats(page))?.rotationY ?? 0);
   const s = await stats(page);
-  console.log("ROT", JSON.stringify({ top, mid, bot, rev }), "FPS", s?.fps, "frameMs", s?.frameMs, "tier", s?.tier, "dpr", s?.dpr);
-  expect(bot - top).toBeGreaterThan(4.2);
-  expect(rev).toBeLessThan(bot - 3);
+  console.log("ROT", JSON.stringify({ top, idle, mid, bot, rev }), "FPS", s?.fps, "frameMs", s?.frameMs, "tier", s?.tier, "dpr", s?.dpr);
+  expect(Math.abs(bot - top)).toBeLessThan(1.2);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

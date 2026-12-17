@@ -33,20 +33,20 @@ export function useDescent(root: RefObject<HTMLElement | null>, enabled: boolean
       state.intro = state.form = 0;
       if (tl) { tl.restart(); return; }
       context.add(() => {
-        const time = motionDuration(params.animation.descent);
+        const time = motionDuration(Math.min(params.animation.descent, 3.45));
         tl = gsap.timeline({ onComplete: finish });
         tl.fromTo(state, { intro: 0 }, { intro: 1, duration: time, ease: "none" }, 0)
-          .fromTo(state, { form: 0 }, { form: 1, duration: time * 0.36, ease: "power2.inOut" }, time * 0.245)
-          .call(() => { if (!skipping) signal("assembly"); }, [], time * 0.5)
+          .fromTo(state, { form: 0 }, { form: 1, duration: time * 0.42, ease: "power2.inOut" }, time * 0.20)
+          .call(() => { if (!skipping) signal("assembly"); }, [], time * 0.46)
           .call(() => {
             if (!skipping) el.setAttribute("data-emerging", "true");
-          }, [], time * 0.64)
-          .fromTo(".tagline", { autoAlpha: 0 }, { autoAlpha: 1, duration: time * 0.14 }, time * 0.62)
-          .fromTo(".tl", { y: 30, clipPath: "inset(0 0 100% 0)" },
-            { y: 0, clipPath: "inset(0 0 0% 0)", duration: time * 0.27, stagger: time * 0.04,
-              ease: MOTION.heroTypography.ease, clearProps: "clipPath,transform" }, time * 0.64)
-          .fromTo(".hero-tagline-sub, .roles, .hero-intro, .hero-cta, .hero-subbar", { y: 12, opacity: 0 },
-            { y: 0, opacity: 1, stagger: time * 0.025, duration: time * 0.16, clearProps: "opacity,transform" }, time * 0.75);
+          }, [], time * 0.60)
+          .fromTo(".tagline", { autoAlpha: 0 }, { autoAlpha: 1, duration: time * 0.14 }, time * 0.24)
+          .fromTo(".tl", { y: 28, clipPath: "inset(0 0 100% 0)" },
+            { y: 0, clipPath: "inset(0 0 0% 0)", duration: time * 0.28, stagger: time * 0.05,
+              ease: MOTION.heroTypography.ease, clearProps: "clipPath,transform" }, time * 0.26)
+          .fromTo(".roles, .hero-tagline-sub, .hero-intro, .hero-cta, .hero-subbar", { y: 12, opacity: 0 },
+            { y: 0, opacity: 1, stagger: time * 0.03, duration: time * 0.18, clearProps: "opacity,transform" }, time * 0.64);
       });
     };
     const skip = () => {

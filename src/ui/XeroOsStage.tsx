@@ -18,13 +18,13 @@ interface ArchNode {
 }
 
 const ARCH_NODES: ArchNode[] = [
-  { id: "request", label: "User Request", layer: "Voice / Natural Language Input", boundary: "Local audio or typed command; zero cloud upload required." },
-  { id: "intent", label: "Intent Understanding", layer: "Ollama · llama.cpp", boundary: "Structured action schema parsed locally with deterministic schema validation." },
-  { id: "context", label: "Context Retrieval", layer: "SQLite + FAISS Index", boundary: "Queries local indexed workspace metadata and embeddings only." },
-  { id: "permission", label: "Permission Decision", layer: "Polkit Explicit Gate", boundary: "Privileged or destructive actions pause for explicit user confirmation." },
-  { id: "service", label: "System Service", layer: "Python & Rust · D-Bus", boundary: "Scoped system daemon executes least-privilege operations." },
-  { id: "os", label: "Operating System", layer: "Linux · Debian · KDE/Qt · systemd", boundary: "Kernel cgroups, unit supervision, and native compositor integration." },
-  { id: "response", label: "Verified Response", layer: "Auditable Status & Summary", boundary: "Returns concrete exit state, affected files, and rollback hint." },
+  { id: "request", label: "Natural-Language Request", layer: "Voice / Command Bar", boundary: "Local audio or typed command; zero cloud upload required." },
+  { id: "intent", label: "Local Inference", layer: "Ollama · llama.cpp", boundary: "Structured action schema parsed locally with deterministic schema validation." },
+  { id: "context", label: "Context & Semantic Memory", layer: "SQLite + FAISS", boundary: "Queries local indexed workspace metadata and embeddings only." },
+  { id: "permission", label: "Permission Decision", layer: "Explicit Policy Check", boundary: "Privileged or destructive actions pause for explicit user confirmation." },
+  { id: "boundary", label: "D-Bus / Polkit Boundary", layer: "Scoped Auth Gate", boundary: "Isolated session privilege boundary enforcing least-privilege execution." },
+  { id: "service", label: "System Service", layer: "Python & Rust Daemons", boundary: "Scoped system daemon executes verified operations and telemetry checks." },
+  { id: "os", label: "Linux Desktop Environment", layer: "Debian · KDE/Qt · systemd", boundary: "Kernel cgroups, unit supervision, and native compositor integration." },
 ];
 
 const SAMPLES: TraceSample[] = [
@@ -150,6 +150,10 @@ export default function XeroOsStage() {
               <span>{s.prompt}</span>
             </button>
           ))}
+        </div>
+
+        <div className="xero-conduit" aria-hidden="true">
+          <div className="xero-conduit-fill" style={{ width: `${((activeStep + 1) / ARCH_NODES.length) * 100}%` }} />
         </div>
 
         <div className="xero-pipeline" role="group" aria-label="Planned OS architecture layers">
