@@ -103,7 +103,7 @@ export default function HomeView() {
                 {identity.tagline.map((w, idx) => (
                   <span key={w}>
                     {idx > 0 ? " " : null}
-                    <span className="tl">
+                    <span className={idx === 1 ? "tl is-outline" : "tl"}>
                       <SplitText text={w} />
                     </span>
                   </span>
