@@ -12,6 +12,12 @@
   [data-mode="immersive"]:not(.reduced) .strengths-band { padding-left: 34%; }
   [data-mode="immersive"]:not(.reduced) .contact-band { padding-right: 34%; }
 }
+@media(min-width:1200px) {
+  [data-mode="immersive"]:not(.reduced) .home-main > #lab-preview { padding-right: 30%; }
+  [data-mode="immersive"]:not(.reduced) .home-main > #about { padding-left: 30%; }
+  [data-mode="immersive"]:not(.reduced) #lab-preview .lab-teaser-grid,
+  [data-mode="immersive"]:not(.reduced) #about .about-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media(max-width:960px) {
   .ocean-descent { min-height: auto; padding-block: 1.1rem; }
   .ocean-descent > div { max-width: 100%; }

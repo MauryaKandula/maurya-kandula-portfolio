@@ -66,6 +66,15 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     night: new Spring(0, 0, 12, 7),
     force: new Spring(0, 0, MOTION.monogram.forceK, MOTION.monogram.forceC),
     subdued: new Spring(subdued ? 1 : 0, subdued ? 1 : 0, 28, 11),
+    ax: new Spring(0.74, 0.74, 36, 12),
+    ay: new Spring(0.50, 0.50, 36, 12),
+    ah: new Spring(0.45, 0.45, 36, 12),
+    az: new Spring(0, 0, 36, 12),
+    ayaw: new Spring(-0.14, -0.14, 32, 11),
+    apitch: new Spring(0, 0, 32, 11),
+    afog: new Spring(0, 0, 28, 10),
+    alight: new Spring(1, 1, 28, 10),
+    arim: new Spring(1, 1, 28, 10),
   }));
   const clickAge = useRef(99);
   const clickPos = useRef(new THREE.Vector2());
@@ -85,6 +94,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     vertexShader: monoVert, fragmentShader: monoFrag, transparent: true, depthWrite: true,
     uniforms: {
       uTime: { value: 0 }, uLiquid: { value: 0 }, uScrollDir: { value: 1 }, uForm: { value: 0 }, uDeform: { value: 1 }, uScroll: { value: 0 }, uDepth: { value: 0 }, uIntroSweep: { value: 1 },
+      uFogFactor: { value: 0 }, uAnchorLight: { value: 1 }, uRimBoost: { value: 1 },
       uPointer: { value: new THREE.Vector3() }, uPointerForce: { value: 0 }, uClick: { value: new THREE.Vector3(0, 0, -1) }, uRipple: { value: 1 },
       uDye: { value: null }, uVel: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uRefl: { value: 1 }, uRefr: { value: 1 }, uBloom: { value: 0.6 },
       uLightAngle: { value: 0 }, uLightPower: { value: 1 }, uAccent: { value: new THREE.Color(0.0, 0.75, 1.0) },
@@ -125,7 +135,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
 
   useEffect(() => {
     state.sculpture.hit = (x, y) => {
-      if (!mesh.current || !cameraRef.current || subdued) return false;
+      if (!mesh.current || !cameraRef.current || subdued || !state.ocean.interactive) return false;
       if (monoMat.uniforms.uLiquid.value > 0.72) return false;
       spatial.pointer.set((x / window.innerWidth) * 2 - 1, 1 - (y / window.innerHeight) * 2);
       spatial.ray.setFromCamera(spatial.pointer, cameraRef.current);
@@ -220,21 +230,56 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
       -away * 2.1,
     );
 
+    let anchorX = 0.74, anchorY = 0.50, anchorHeight = 0.45, anchorDepth = 0;
+    let anchorYaw = -0.14, anchorPitch = 0, fogFactor = 0, anchorLight = 1, rimBoost = 1;
     if (!subdued && !state.reduced) {
       const o = state.ocean;
-      const descent = smooth(Math.min(1, pS * 24));
-      const nx = wide ? o.x : 0.5 + descent * 0.36;
-      const ny = wide ? o.y : (top + stageH * 0.5) / size.height * (1 - descent) + 0.14 * descent;
-      const height = wide ? Math.min(o.height, aspect * Math.min(0.235, (1 - nx) * 0.82))
-        : stageH / size.height * 0.74 * (1 - descent) + Math.min(0.075, aspect * 0.12) * descent;
-      const z = o.depth;
-      spatial.rayPoint.set((nx * 2 - 1) * introE, (1 - ny * 2) * introE, 0.5).unproject(cam).sub(cam.position).normalize();
-      const distance = (z - cam.position.z) / spatial.rayPoint.z;
+      springs.ax.target = o.x;
+      springs.ay.target = o.y;
+      springs.ah.target = o.height;
+      springs.az.target = o.depth;
+      springs.ayaw.target = o.yawBias;
+      springs.apitch.target = o.pitchBias;
+      springs.afog.target = o.fogFactor;
+      springs.alight.target = o.lightScale;
+      springs.arim.target = o.rimBoost;
+
+      if (o.snap && springs.current.prevAbsorb >= 0.78) {
+        springs.ax.x = o.x; springs.ax.v = 0;
+        springs.ay.x = o.y; springs.ay.v = 0;
+        springs.ah.x = o.height; springs.ah.v = 0;
+        springs.az.x = o.depth; springs.az.v = 0;
+        springs.ayaw.x = o.yawBias; springs.ayaw.v = 0;
+        springs.apitch.x = o.pitchBias; springs.apitch.v = 0;
+        springs.afog.x = o.fogFactor; springs.afog.v = 0;
+        springs.alight.x = o.lightScale; springs.alight.v = 0;
+        springs.arim.x = o.rimBoost; springs.arim.v = 0;
+        o.snap = false;
+      }
+
+      anchorX = springs.ax.step(dt);
+      anchorY = springs.ay.step(dt);
+      anchorHeight = springs.ah.step(dt);
+      anchorDepth = springs.az.step(dt);
+      anchorYaw = springs.ayaw.step(dt);
+      anchorPitch = springs.apitch.step(dt);
+      fogFactor = springs.afog.step(dt);
+      anchorLight = springs.alight.step(dt);
+      rimBoost = springs.arim.step(dt);
+
+      const safeNx = wide ? THREE.MathUtils.clamp(anchorX, 0.08, 0.92) : anchorX;
+      const safeNy = wide ? THREE.MathUtils.clamp(anchorY, 0.14, 0.86) : anchorY;
+      const edgePad = wide ? Math.min(safeNx, 1 - safeNx) : 0.5;
+      const safeHeight = wide ? Math.min(anchorHeight, Math.max(0.08, aspect * edgePad * 0.84)) : anchorHeight;
+      anchorX = safeNx; anchorY = safeNy; anchorHeight = safeHeight;
+
+      spatial.rayPoint.set((safeNx * 2 - 1) * introE, (1 - safeNy * 2) * introE, 0.5).unproject(cam).sub(cam.position).normalize();
+      const distance = (anchorDepth - cam.position.z) / spatial.rayPoint.z;
       g.position.copy(cam.position).addScaledVector(spatial.rayPoint, distance);
-      const viewHeight = 2 * Math.tan(cam.fov * Math.PI / 360) * (cam.position.z - z);
+      const viewHeight = 2 * Math.tan(cam.fov * Math.PI / 360) * (cam.position.z - anchorDepth);
       if (!geometry.boundingBox) geometry.computeBoundingBox();
       const gh = geometry.boundingBox!.max.y - geometry.boundingBox!.min.y;
-      g.scale.setScalar(viewHeight * height / gh * (1 + (1 - introE) * 0.2));
+      g.scale.setScalar(viewHeight * safeHeight / gh * (1 + (1 - introE) * 0.2));
     }
 
     const drag = state.sculpture;
@@ -260,8 +305,8 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     }
     springs.night.target = state.night ? 1 : 0;
     const night = springs.night.step(dt);
-    springs.ry.target = springs.current.autoYaw + (ptr.x - 0.5) * 0.42 * move;
-    springs.rx.target = -(ptr.y - 0.5) * 0.26 * move + Math.sin(t * 0.42) * P.ocean.breatheAmp;
+    springs.ry.target = springs.current.autoYaw + anchorYaw * introE + (ptr.x - 0.5) * 0.42 * move;
+    springs.rx.target = anchorPitch * introE - (ptr.y - 0.5) * 0.26 * move + Math.sin(t * 0.42) * P.ocean.breatheAmp;
     if (!drag.active) {
       drag.vx *= Math.exp(-P.ocean.inertia * dt); drag.vy *= Math.exp(-P.ocean.inertia * dt);
       drag.yaw = (drag.yaw + drag.vx * dt) * Math.exp(-P.ocean.returnRate * dt);
@@ -312,6 +357,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     const absorption = THREE.MathUtils.clamp(wave.step(dt), 0, 1);
     const dAbsorb = absorption - current.prevAbsorb;
     current.prevAbsorb = absorption;
+    state.ocean.absorption = absorption;
     if (absorption > 0.02) current.inkTimer = 3.0;
     else current.inkTimer = Math.max(0, current.inkTimer - dt);
 
@@ -483,6 +529,9 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     mu.uScroll.value = pS;
     mu.uDepth.value = pS;
     mu.uIntroSweep.value = state.sweep;
+    mu.uFogFactor.value = fogFactor;
+    mu.uAnchorLight.value = anchorLight;
+    mu.uRimBoost.value = rimBoost;
     (mu.uPointer.value as THREE.Vector3).set(ptrX, ptrY, 0);
     mu.uPointerForce.value = force;
     (mu.uClick.value as THREE.Vector3).set(clickX, clickY, clickZ);
@@ -520,7 +569,20 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
       window.__MZ__ = {
         fps: state.fps, frameMs: state.frameMs, tier: state.tier, dpr: gl.getPixelRatio(),
         form, intro, sweep: state.sweep, liquid: absorption, absorption, meshVisible: meshVis, absorptionPhase,
-        depthZone, autoSpinRate: P.ocean.autoSpinRate, autoYaw: springs.current.autoYaw,
+        depthZone,
+        anchor: {
+          id: state.ocean.anchorId,
+          mode: state.ocean.mode,
+          interactive: state.ocean.interactive,
+          x: anchorX,
+          y: anchorY,
+          height: anchorHeight,
+          depth: anchorDepth,
+          fogFactor,
+          lightScale: anchorLight,
+          availW: state.ocean.availW,
+        },
+        autoSpinRate: P.ocean.autoSpinRate, autoYaw: springs.current.autoYaw,
         rotationY: g.rotation.y, rotationX: g.rotation.x,
         sculpture: { x: g.position.x, y: g.position.y, z: g.position.z, width: drag.width, height: drag.height, left: drag.left, top: drag.top, held: drag.active },
         scrollSmooth: pS, drawCalls: gl.info.render.calls, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures,

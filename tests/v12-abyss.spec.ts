@@ -187,4 +187,82 @@ test.describe("V12 ABYSS INFINITY — MK absorption, XERO OS, horizontal exhibit
     await page.waitForTimeout(700);
     await page.screenshot({ path: "screenshots/tmp/v12-1-ultrawide-hero.png" });
   });
+
+  test("V12.6 spatial anchors alternate sides on desktop, degrade safely on tablet, and submerge on mobile", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+
+    // 1920x1080 Desktop: alternating right/left anchors without obstructing content
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto("/");
+    const skip = page.getByRole("button", { name: "Skip intro", exact: true });
+    if (await skip.isVisible().catch(() => false)) await skip.click();
+    await page.waitForTimeout(800);
+
+    const checkAnchor = async (id: string, side: "left" | "right", shot?: string) => {
+      await page.locator(`#${id}`).evaluate((el) => {
+        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.16, behavior: "instant" });
+      });
+      await page.waitForTimeout(1450);
+      const mz = await page.evaluate(() => window.__MZ__ as { anchor?: { id: string; mode: string; x: number; interactive: boolean }; sculpture?: { left: number; width: number } });
+      expect(mz.anchor?.id).toBe(id);
+      if (side === "left") expect(Number(mz.anchor?.x ?? 1)).toBeLessThan(0.45);
+      else expect(Number(mz.anchor?.x ?? 0)).toBeGreaterThan(0.55);
+      if (shot) await page.screenshot({ path: shot });
+    };
+
+    await checkAnchor("current", "left", "screenshots/tmp/v12-6-1920-core.png");
+    await checkAnchor("lab-preview", "right", "screenshots/tmp/v12-6-1920-lab.png");
+    await checkAnchor("about", "left", "screenshots/tmp/v12-6-1920-about.png");
+
+    // 2560x1080 Ultrawide hero
+    await page.setViewportSize({ width: 2560, height: 1080 });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForTimeout(1000);
+    await page.screenshot({ path: "screenshots/tmp/v12-6-2560-hero.png" });
+
+    // 1440x900 Laptop submerged background behind Flagships
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.locator("#work").evaluate((el) => {
+      window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.16, behavior: "instant" });
+    });
+    await page.waitForTimeout(1450);
+    await page.screenshot({ path: "screenshots/tmp/v12-6-1440-work.png" });
+
+    // 768x1024 Tablet safe degradation
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.locator("#xero-os").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(900);
+    const tabOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(tabOverflow).toBeLessThanOrEqual(1);
+    await page.screenshot({ path: "screenshots/tmp/v12-6-768-tablet.png" });
+
+    // 390x844 & 360x800 Mobile submerged background reconstruction
+    for (const [w, h, shot] of [
+      [390, 844, "screenshots/tmp/v12-6-390-mobile-bg.png"],
+      [360, 800, "screenshots/tmp/v12-6-360-mobile-bg.png"],
+    ] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto("/");
+      const skipMob = page.getByRole("button", { name: "Skip intro", exact: true });
+      if (await skipMob.isVisible().catch(() => false)) await skipMob.click();
+      await page.waitForTimeout(600);
+      const topState = await page.evaluate(() => (window.__MZ__?.anchor as { mode: string; interactive: boolean }));
+      expect(topState.mode).toBe("foreground");
+      expect(topState.interactive).toBe(true);
+
+      await page.locator("#current").evaluate((el) => {
+        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.18, behavior: "instant" });
+      });
+      await page.waitForTimeout(1400);
+      const bgState = await page.evaluate(() => (window.__MZ__?.anchor as { mode: string; interactive: boolean; fogFactor: number }));
+      expect(bgState.mode).toBe("background");
+      expect(bgState.interactive).toBe(false);
+      expect(bgState.fogFactor).toBeGreaterThanOrEqual(0.55);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+      await page.screenshot({ path: shot });
+    }
+
+    expect(errors).toEqual([]);
+  });
 });

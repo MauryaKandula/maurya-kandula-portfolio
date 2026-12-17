@@ -20,7 +20,7 @@ export default function SculptureControl() {
       document.documentElement.classList.remove("holding-mk");
     };
     const down = (e: PointerEvent) => {
-      if (e.button !== 0 || id >= 0 || state.intro < 0.96 || !(e.target instanceof Element)
+      if (e.button !== 0 || id >= 0 || state.intro < 0.96 || !state.ocean.interactive || !(e.target instanceof Element)
         || e.target.closest("a,button,input,select,textarea,dialog,[role=button],.pv-shell,.ask-root,.mobile-drawer,.flagships")
         || !d.hit?.(e.clientX, e.clientY)) return;
       if (e.pointerType !== "touch") e.preventDefault();
@@ -71,7 +71,7 @@ export default function SculptureControl() {
   return <button ref={ref} type="button" className="mk-hold" aria-label="MK sculpture" aria-describedby="mk-help"
     onKeyDown={e => {
       const d = state.sculpture;
-      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "Escape"].includes(e.key)) return;
+      if (!state.ocean.interactive || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "Escape"].includes(e.key)) return;
       e.preventDefault();
       if (e.key === "Home" || e.key === "Escape") { d.vx = d.vy = 0; d.yaw = d.pitch = 0; d.resetTick++; }
       else if (e.key === "ArrowLeft" || e.key === "ArrowRight") d.yaw += (e.key === "ArrowRight" ? 1 : -1) * 0.35;
