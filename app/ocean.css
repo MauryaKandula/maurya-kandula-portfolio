@@ -37,3 +37,22 @@
 .os-plan b { color:var(--ice); }
 .os-plan p { font-size:.91rem; margin-bottom:0; }
 .flag-rail small { color:var(--muted); }
+
+/* MK / Pulse uses independent scale so magnetic and reveal transforms compose. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(button, .btn, .nav-glass a, summary, .tool-dialog a, .arch-svg g[role="button"]):not(.mk-hold) {
+    transition: scale .24s cubic-bezier(.2,.85,.28,1.3), background-color .2s, color .2s, border-color .2s;
+    transform-origin: center;
+  }
+  :is(button:enabled, .btn, .nav-glass a, summary, .tool-dialog a, .arch-svg g[role="button"]):not(.mk-hold):active { scale: .955; transition-duration: 75ms; }
+  .arch-svg g[role="button"] { transform-box: fill-box; }
+  .flag-rail article { transition: scale .32s ease, border-color .22s; }
+  .flag-rail[data-drag] article { scale: .988; border-color: var(--cyan); }
+  :is(.archive-card,.lab-card,.exhibit-card):focus-within { border-color: var(--cyan); }
+  :is(.tool-dialog,.lab-card,.archive-card,.flagships) :focus-visible, input[type="search"]:focus-visible {
+    outline: 2px solid var(--ice); outline-offset: 3px;
+  }
+  @media (hover: hover) {
+    :is(.commands,.tool-dialog,.flag-nav,.lab-card,.archive-card,.tools) button:enabled:hover { color: var(--cyan); background-color: #13668e36; }
+  }
+}

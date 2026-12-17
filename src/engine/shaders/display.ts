@@ -176,6 +176,7 @@ void main(){
 
 /** Liquid-titanium MK: smooth beveled mesh; analytic surface-gradient normals keep bevels crisp while faces ripple. */
 export const monoVert = /* glsl */ `
+attribute vec3 currentPos;
 uniform float uLiquid; uniform float uTime; uniform float uForm; uniform float uDeform; uniform float uScroll;
 uniform vec3 uPointer; uniform float uPointerForce; uniform vec3 uClick; uniform float uRipple;
 varying vec3 vWorldPos; varying vec3 vNormalW; varying float vDisp; varying float vForm;
@@ -184,7 +185,7 @@ float easeOut(float x){ return 1.0 - pow(1.0 - clamp(x,0.0,1.0), 3.0); }
 
 vec3 basePos(vec3 p, vec3 n, out float t){
   float stagger = (p.x * 0.5 + 0.5) * 0.35 + snoise(p * 0.8) * 0.08;
-  t = easeOut(uForm * 1.45 - stagger);
+  t = mix(easeOut(uForm * 1.45 - stagger), 1.0, smoothstep(0.92,1.0,uForm));
   vec3 blob = vec3(0.12*p.x, p.y*0.78, p.z*0.5);
   blob.x += 0.18*sin(p.y*3.0 + uTime*1.6);
   blob += n * snoise(p * 1.4 + vec3(0.0, uTime * 0.18, 0.0)) * 0.08;
@@ -224,16 +225,18 @@ void main(){
   P += n0 * d0;
   if (uLiquid > 0.001) {
     float k = uLiquid * t;
-    float phase = P.x * 3.1 - uTime * 2.2 + P.z * 0.7;
-    float slope = k * 0.38 * cos(phase);
-    float sy = 1.0 - 0.88*k;
-    float sx = 1.0 + 0.22*k;
-    P.y = P.y * sy + k * (0.38*sin(phase) + 0.12*P.x);
-    P.x *= sx;
-    nn.y /= sy;
-    nn.x = (nn.x - nn.y * (3.1*slope + 0.12*k)) / sx;
-    nn.z -= nn.y * 0.7*slope;
-    nn = normalize(nn);
+    vec3 stream = currentPos;
+    float x = stream.x;
+    float a = 2.55*x - 2.8*uTime + 6.0*uScroll;
+    float b = 4.6*x - 1.7*uTime;
+    float c = 2.0*x + 1.9*uTime;
+    // Inverse-transpose of the travelling shear, applied to ellipsoid normals.
+    vec3 n = (stream - vec3(sign(position.x)*0.82,0.,0.)) / vec3(1.2769,0.09,0.1156);
+    n.x -= (0.9435*cos(a)+0.368*cos(b))*n.y + 0.48*cos(c)*n.z;
+    stream.y += 0.37*sin(a) + 0.08*sin(b);
+    stream.z += 0.24*sin(c);
+    P = mix(P,stream,k);
+    nn = normalize(mix(nn,normalize(n),k) + vec3(0.,0.,0.00001));
   }
   vec4 wp = modelMatrix * vec4(P, 1.0);
   vWorldPos = wp.xyz;

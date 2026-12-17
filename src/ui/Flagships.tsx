@@ -24,7 +24,7 @@ export default function Flagships() {
   };
   return <section id="xero-os" className="flagships" aria-label="Flagship projects">
     <div className="flag-nav">
-      <span className="mono" aria-live="polite">FLAGSHIPS · 0{index + 1} / 03</span>
+      <span className="mono" aria-live="polite">FLAGSHIPS · 0{index + 1} / 0{slides.length}</span>
       <button disabled={!index} aria-label="Previous flagship" onClick={() => go(index - 1)}>←</button>
       <button disabled={index === slides.length - 1} aria-label="Next flagship" onClick={() => go(index + 1)}>→</button>
     </div>
@@ -33,7 +33,10 @@ export default function Flagships() {
         if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
         e.preventDefault(); go(index + (e.key === "ArrowRight" ? 1 : -1));
       }}
-      onScroll={e => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+      onScroll={e => {
+        const next = Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth);
+        if (next !== index) setIndex(next);
+      }}
       onPointerDown={e => {
         if (e.pointerType !== "mouse" || e.button || (e.target as Element).closest("a,button")) return;
         const el = e.currentTarget;

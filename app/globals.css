@@ -384,7 +384,7 @@ html:has(.tool-dialog[open]) .pulse-cursor { display: none; }
 /* ---------- Custom Cursor ---------- */
 .pulse-cursor { position: fixed; z-index: 110; inset: 0; display: none; pointer-events: none; }
 .has-cursor .pulse-cursor { display: block; }
-.has-cursor, .has-cursor :is(a, button, summary, [role="button"]) { cursor: none !important; }
+html.has-cursor:not(:has(dialog[open])), html.has-cursor:not(:has(dialog[open])) * { cursor: none !important; }
 .pulse-cursor > * { position: absolute; left: 0; top: 0; border-radius: 50%; }
 .pulse-cursor i { width: 4px; height: 4px; background: var(--cyan); opacity: .58; box-shadow: 0 0 7px var(--blue); }
 .pulse-cursor i:nth-child(2) { opacity: .4; }
@@ -392,8 +392,14 @@ html:has(.tool-dialog[open]) .pulse-cursor { display: none; }
 .pulse-cursor i:nth-child(4) { opacity: .16; }
 .pulse-cursor i:nth-child(5) { opacity: .08; }
 .pulse-cursor b { width: 5px; height: 5px; background: white; box-shadow: 0 0 2px 1px #004b86, 0 0 8px 2px var(--cyan), 0 0 18px 3px var(--blue); transition: box-shadow .2s, border-radius .2s; }
-.pulse-cursor.is-preview b { border-radius: 1px; }
-.pulse-cursor.is-link b { box-shadow: 0 0 0 2px #005499, 0 0 0 4px #67eaff77, 0 0 14px 5px var(--blue); }
+.pulse-cursor svg { position: absolute; inset: -15.5px; width: 36px; height: 36px; fill: none; stroke: var(--ice); stroke-linecap: round; stroke-width: 1.45; filter: drop-shadow(0 1px 2px #005499); scale: .94; transition: scale .24s cubic-bezier(.2,.85,.25,1.25), opacity .16s; }
+.pulse-cursor:is([data-mark="dot"],:not([data-mark])) svg { scale: .4; opacity: 0; }
+.pulse-cursor:is([data-mark="link"],[data-mark="rotate"],[data-mark="horizontal"]) svg { scale: 1.12; }
+.pulse-cursor[data-mark="grabbing"] svg { stroke: var(--cyan); stroke-width: 2.2; scale: .82; }
+.pulse-cursor[data-mark="unavailable"] svg { stroke: #ffc0a6; }
+.pulse-cursor[data-mark="text"] b { background: transparent; box-shadow: none; }
+.pulse-cursor[data-mark="text"] i { visibility: hidden; }
+.pulse-cursor[data-pulse="release"] span { border-color: #68eaff96; }
 .pulse-cursor span { width: 34px; height: 34px; border: 1px solid var(--ice); opacity: 0; }
 
 /* ---------- Engineer Mode: fast, direct, animation-free ---------- */

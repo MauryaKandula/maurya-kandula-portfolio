@@ -33,7 +33,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
   const tierRef = useRef<Tier>(TIERS.high);
   const group = useRef<THREE.Group>(null);
   const mesh = useRef<THREE.Mesh>(null);
-  const spatial = useMemo(() => ({ ray: new THREE.Raycaster(), pointer: new THREE.Vector2(), box: new THREE.Box3(), point: new THREE.Vector3(), rayPoint: new THREE.Vector3() }), []);
+  const spatial = useMemo(() => ({ ray: new THREE.Raycaster(), local: new THREE.Ray(), inverse: new THREE.Matrix4(), pointer: new THREE.Vector2(), box: new THREE.Box3(), point: new THREE.Vector3(), rayPoint: new THREE.Vector3() }), []);
   const frozen = useRef(0);
   const prevPtr = useRef({ x: 0.5, y: 0.5 });
   const [springs] = useState(() => ({
@@ -42,7 +42,8 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     px: new Spring(0, 0, MOTION.monogram.ptrK, MOTION.monogram.ptrC),
     py: new Spring(0, 0, MOTION.monogram.ptrK, MOTION.monogram.ptrC),
     inspect: new Spring(0, 0, 66, 16),
-    wave: new Spring(0, 0, 55, 15),
+    wave: new Spring(),
+    current: { previous: 0, hold: 0, peak: 0 },
     night: new Spring(0, 0, 12, 7),
     force: new Spring(0, 0, MOTION.monogram.forceK, MOTION.monogram.forceC),
     subdued: new Spring(subdued ? 1 : 0, subdued ? 1 : 0, 28, 11),
@@ -91,10 +92,27 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
       if (!mesh.current || !cameraRef.current || subdued) return false;
       spatial.pointer.set(x / window.innerWidth * 2 - 1, 1 - y / window.innerHeight * 2);
       spatial.ray.setFromCamera(spatial.pointer, cameraRef.current!);
+      // The CPU raycaster sees the rest mesh. Approximate the shader current
+      // with a tapered chain of capsules only while the wave is visible.
+      const u = monoMat.uniforms;
+      if (u.uLiquid.value > 0.35) {
+        const { local, inverse, point, rayPoint } = spatial;
+        local.copy(spatial.ray.ray).applyMatrix4(inverse.copy(mesh.current.matrixWorld).invert());
+        const t = u.uTime.value;
+        for (let i = 0; i <= 24; i++) {
+          const x = 1.95 * (i / 12 - 1);
+          point.set(x, 0.37 * Math.sin(2.55*x - 2.8*t + 6*u.uScroll.value) + 0.08 * Math.sin(4.6*x - 1.7*t),
+            0.24 * Math.sin(2*x + 1.9*t));
+          const radius = 0.12 * (1 - ((Math.abs(x)-0.82)/1.13)**2) + 0.01;
+          if (i && local.distanceSqToSegment(rayPoint, point) < radius) return true;
+          rayPoint.copy(point);
+        }
+        if (u.uLiquid.value > 0.8) return false;
+      }
       return spatial.ray.intersectObject(mesh.current, false).length > 0;
     };
     return () => { state.sculpture.hit = null; };
-  }, [spatial, subdued]);
+  }, [spatial, subdued, monoMat]);
 
   // simulation lifecycle
   useEffect(() => {
@@ -296,8 +314,23 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     bu.uScroll.value = pS; bu.uMono.value.set(projX, projY); bu.uLightAngle.value = lightAngle; bu.uLightPower.value = lightPower;
 
     const mu = monoMat.uniforms;
-    springs.wave.target = subdued || drag.active || state.reduced ? 0 : smooth(Math.min(1, Math.abs(sv) / P.ocean.waveSpeed)) * P.ocean.waveStrength;
-    mu.uLiquid.value = state.reduced ? 0 : springs.wave.step(dt);
+    // Capture impulses between frames, retaining position and momentum on reversal.
+    const { wave, current } = springs;
+    const cfg = P.ocean;
+    const speed = Math.abs(window.scrollY - current.previous) / Math.max(1, dt * 1000);
+    current.previous = window.scrollY;
+    current.hold -= dt;
+    if (speed > 0.01) {
+      current.peak = Math.max(current.peak * Math.exp(-dt * 5), Math.min(1, Math.sqrt(speed / cfg.waveSpeed)));
+      current.hold = cfg.waveHold;
+    } else if (current.hold <= 0) current.peak = 0;
+    const grip = drag.active ? cfg.dragFlow * Math.min(1, Math.hypot(drag.vx, drag.vy) / 3) : 0;
+    wave.target = subdued || state.reduced ? 0 : Math.max(grip, current.peak * cfg.waveStrength);
+    const rate = wave.target > wave.x ? cfg.waveAttack : cfg.waveRelease;
+    wave.k = rate * rate;
+    wave.c = 2 * rate;
+    if (state.reduced) wave.x = wave.v = 0;
+    mu.uLiquid.value = THREE.MathUtils.clamp(wave.step(dt), 0, 1);
     mu.uTime.value = t * (11.5 / MOTION.ambient.deformationCycleSec) / Math.max(0.25, P.animation.duration); mu.uForm.value = form; mu.uDeform.value = P.geometry.deformation; mu.uScroll.value = pS;
     (mu.uPointer.value as THREE.Vector3).set(springs.px.step(dt), springs.py.step(dt), 0);
     mu.uPointerForce.value = force;

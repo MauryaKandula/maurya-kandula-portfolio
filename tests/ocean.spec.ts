@@ -21,12 +21,24 @@ test("MK remains framed across chapters and supports direct manipulation", async
     await page.mouse.up();
   }
   expect(held).toBe(true);
+  const pulse = page.locator(".pulse-cursor");
   await page.mouse.move(box.x + box.width * 0.9 + 140, box.y + box.height * 0.4, { steps: 12 });
+  await expect(pulse).toHaveAttribute("data-mark", "rotate");
+  await expect(control).toHaveCSS("cursor", "none");
+  await expect.poll(() => page.evaluate(() => Number(window.__MZ__?.liquid))).toBeGreaterThan(0.1);
   await page.waitForTimeout(350);
   expect(Math.abs(await page.evaluate(() => Number(window.__MZ__?.rotationY)) - initial)).toBeGreaterThan(0.5);
   await page.mouse.up();
   await expect(control).not.toHaveAttribute("data-held");
+  await expect(pulse).toHaveAttribute("data-pulse", "release");
   await control.press("Home");
+  const flow = () => page.evaluate(() => Number(window.__MZ__?.liquid));
+  await page.evaluate(() => window.scrollBy({ top: 360, behavior: "instant" }));
+  await expect.poll(flow).toBeGreaterThan(0.75);
+  await page.waitForFunction(() => Number(window.__MZ__?.liquid) < 0.55);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect.poll(flow).toBeGreaterThan(0.75);
+  await expect.poll(flow).toBeLessThan(0.01);
   await page.screenshot({ path: "screenshots/tmp/v10-desktop.png" });
   for (const id of ["descent", "current", "work", "lab-preview", "frontier", "contact"]) {
     await page.locator("#" + id).evaluate(el => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - innerHeight * 0.15, behavior: "instant" }));
