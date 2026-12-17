@@ -119,10 +119,12 @@
 .secondary-links a:hover { color: #fff; text-decoration: underline; }
 
 /* ---------- Bathymetric Ocean Darkening & Depth Readout ---------- */
+.home-main > section { position: relative; z-index: 2; }
+.home-main > .depth { z-index: 5; }
 .abyss-veil {
   position: fixed; inset: 0; z-index: 1; pointer-events: none;
-  background: radial-gradient(circle at 50% 48%, rgba(0,2,8,0) 26%, rgba(0,1,6,.92) 86%);
-  opacity: calc(var(--ocean-depth, 0) * 0.62);
+  background: radial-gradient(circle at 50% 42%, rgba(0,2,8,.18) 12%, rgba(0,1,5,.88) 84%);
+  opacity: calc(var(--ocean-depth, 0) * 0.72);
   transition: opacity .12s linear;
 }
 .contact-band[data-zone="hadal"] {
