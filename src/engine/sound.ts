@@ -85,9 +85,15 @@ export function createSound() {
     const now = ctx.currentTime;
     if (!enabled || ctx.state !== "running") return;
     if (now > depthAt) {
-      const depth = Math.min(1, Math.abs(state.ocean.depth) / 3);
-      depthFilter.frequency.setTargetAtTime(1050 - depth * 570, now, 2.3);
-      wash.gain.setTargetAtTime(0.25 + depth * 0.13, now, 2.8);
+      const d = Math.min(1, Math.max(0, state.scroll.smooth));
+      const cut = d < 0.85
+        ? 1450 - (d / 0.85) * 1070
+        : 380 + ((d - 0.85) / 0.15) * 160;
+      const w = d < 0.85
+        ? 0.22 + (d / 0.85) * 0.22
+        : 0.44 + ((d - 0.85) / 0.15) * 0.04;
+      depthFilter.frequency.setTargetAtTime(cut, now, 2.1);
+      wash.gain.setTargetAtTime(w, now, 2.5);
       depthAt = now + 0.3;
     }
     if (next > now + 0.3) return;

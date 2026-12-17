@@ -57,6 +57,15 @@ const CORE_PILLARS: CorePillar[] = [
     proofHref: "/lab",
     proofLabel: "Open Engineering Lab ↗",
   },
+  {
+    id: "roadmap",
+    label: "Active R&D & Roadmap",
+    principle: "Every frontier build is grounded in reproducible prototypes before any release claim is made.",
+    tradeoff: "Exploring planned XERO OS D-Bus/Polkit privilege boundaries for local desktop AI, Rust/Tauri native packaging, ONNX Runtime edge inference, PostgreSQL indexing, and adaptive WebGL2 fluid shaders.",
+    stack: ["XERO OS (Planned)", "Rust / Tauri", "ONNX Runtime", "PostgreSQL", "WebGL2"],
+    proofHref: "/work/xero-os",
+    proofLabel: "Inspect Planned XERO OS Architecture ↗",
+  },
 ];
 
 export default function CoreDna() {

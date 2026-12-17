@@ -291,12 +291,12 @@ export default function HomeView() {
         </div>
       </section>
 
-      {/* 08 / FINAL SIGNAL */}
-      <section id="contact" className="block contact-band" aria-labelledby="contact-h">
-        <p className="eyebrow reveal">08 / Final Signal · Hiring Centre &amp; Contact</p>
+      {/* 08 / HADAL CORE — FINAL SIGNAL */}
+      <section id="contact" data-zone="hadal" className="block contact-band" aria-labelledby="contact-h">
+        <p className="eyebrow reveal">08 / Hadal Core · Final Signal &amp; Contact</p>
         <h2 id="contact-h" className="reveal">Open to software engineering, full-stack, applied AI &amp; creative engineering roles.</h2>
         <p className="lede reveal">
-          The ocean settles and the titanium insignia returns. Recruiters and founders can evaluate verified work in two clicks via the Hiring Centre, download the one-page ATS PDF resume, or reach out directly.
+          At the bottom of the trench, the submerged intelligence core settles into signal clarity. Recruiters and founders can evaluate verified work in two clicks via the Hiring Centre, download the one-page ATS PDF resume, or reach out directly.
         </p>
         <div className="hero-cta reveal">
           <MagneticLink primary href="/hire" cursor="Hire">

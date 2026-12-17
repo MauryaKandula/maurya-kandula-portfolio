@@ -9,6 +9,7 @@ export const state = {
   night: false,
   form: 1, // liquid -> monogram formation progress (0..1)
   intro: 1, // entrance camera dolly progress (0..1)
+  sweep: 1, // post-assembly studio light sweep across MK (0..1)
   reduced: false,
   tier: "high" as string,
   fps: 0,

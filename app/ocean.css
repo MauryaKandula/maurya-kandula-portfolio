@@ -115,9 +115,14 @@
 /* ---------- Bathymetric Ocean Darkening & Depth Readout ---------- */
 .abyss-veil {
   position: fixed; inset: 0; z-index: 1; pointer-events: none;
-  background: radial-gradient(circle at 50% 35%, rgba(1,4,12,.38), rgba(0,2,8,.92) 78%);
-  opacity: calc(var(--ocean-depth, 0) * 0.48);
+  background: radial-gradient(circle at 50% 35%, rgba(1,4,12,.42), rgba(0,1,6,.94) 76%);
+  opacity: calc(var(--ocean-depth, 0) * 0.56);
   transition: opacity .12s linear;
+}
+.contact-band[data-zone="hadal"] {
+  position: relative;
+  border-top: 1px solid rgba(0,229,255,.18);
+  background: radial-gradient(circle at 50% 42%, rgba(0,180,255,.055), rgba(0,2,8,.0) 64%);
 }
 .depth-readout {
   margin-top: .85rem; writing-mode: vertical-rl; transform: rotate(180deg);

@@ -77,14 +77,14 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     uniforms: {
       uDye: { value: null }, uVel: { value: null }, uInk: { value: null },
       uRes: { value: new THREE.Vector2(1, 1) }, uDyeTexel: { value: new THREE.Vector2(0.001, 0.001) }, uInkTexel: { value: new THREE.Vector2(0.003, 0.005) },
-      uTime: { value: 0 }, uBloom: { value: 0.6 }, uRefr: { value: 1 }, uRefl: { value: 1 }, uScroll: { value: 0 }, uDive: { value: 1 }, uScatter: { value: 1 }, uSediment: { value: 0 }, uCaustic: { value: 0 }, uBackdrop: { value: 1 }, uWave: { value: 1 }, uAbsorb: { value: 0 }, uMono: { value: new THREE.Vector2(0.7, 0.5) },
+      uTime: { value: 0 }, uBloom: { value: 0.6 }, uRefr: { value: 1 }, uRefl: { value: 1 }, uScroll: { value: 0 }, uDepth: { value: 0 }, uDive: { value: 1 }, uScatter: { value: 1 }, uSediment: { value: 0 }, uCaustic: { value: 0 }, uBackdrop: { value: 1 }, uWave: { value: 1 }, uAbsorb: { value: 0 }, uMono: { value: new THREE.Vector2(0.7, 0.5) },
       uLightAngle: { value: 0 }, uLightPower: { value: 1 }, uAccent: { value: new THREE.Color(0.0, 0.75, 1.0) },
     },
   }), []);
   const monoMat = useMemo(() => new THREE.ShaderMaterial({
     vertexShader: monoVert, fragmentShader: monoFrag, transparent: true, depthWrite: true,
     uniforms: {
-      uTime: { value: 0 }, uLiquid: { value: 0 }, uScrollDir: { value: 1 }, uForm: { value: 0 }, uDeform: { value: 1 }, uScroll: { value: 0 },
+      uTime: { value: 0 }, uLiquid: { value: 0 }, uScrollDir: { value: 1 }, uForm: { value: 0 }, uDeform: { value: 1 }, uScroll: { value: 0 }, uDepth: { value: 0 }, uIntroSweep: { value: 1 },
       uPointer: { value: new THREE.Vector3() }, uPointerForce: { value: 0 }, uClick: { value: new THREE.Vector3(0, 0, -1) }, uRipple: { value: 1 },
       uDye: { value: null }, uVel: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uRefl: { value: 1 }, uRefr: { value: 1 }, uBloom: { value: 0.6 },
       uLightAngle: { value: 0 }, uLightPower: { value: 1 }, uAccent: { value: new THREE.Color(0.0, 0.75, 1.0) },
@@ -162,7 +162,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
       for (let i = 0; i < 7; i++) s.splat({ x: rand(0.2, 0.9), y: rand(0.2, 0.8), dx: rand(-300, 300), dy: rand(-300, 300), color: i % 2 ? BLUE : CYAN, radius: rand(0.1, 0.2) });
       for (let i = 0; i < 90; i++) s.step(1 / 60, 1, 8);
       frozen.current = 6;
-      state.form = 1; state.intro = 1;
+      state.form = 1; state.intro = 1; state.sweep = 1;
     }
     return () => {
       gl.domElement.removeEventListener("webglcontextlost", onLost);
@@ -250,10 +250,12 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
         springs.ry.x = 0;
         springs.ry.v = 0;
       }
-    } else if (lastLiquid < 0.03 && intro >= 0.99) {
+    } else if (intro < 0.99) {
+      springs.current.autoYaw = 0;
+    } else if (lastLiquid < 0.03) {
       springs.current.reformHold = Math.max(0, springs.current.reformHold - dt);
     }
-    if (!drag.active && !subdued && !state.reduced && !document.hidden && lastLiquid < 0.03 && intro >= 0.99 && springs.current.reformHold <= 0) {
+    if (!drag.active && !subdued && !state.reduced && !document.hidden && lastLiquid < 0.03 && intro >= 0.99 && state.sweep >= 0.98 && springs.current.reformHold <= 0) {
       springs.current.autoYaw += P.ocean.autoSpinRate * dt;
     }
     springs.night.target = state.night ? 1 : 0;
@@ -347,22 +349,39 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     }
     clickAge.current += dt;
 
-    if (state.intro < 0.06) burstDone.current = 0;
-    if (state.intro > 0.08 && burstDone.current === 0 && !state.reduced) {
+    if (state.intro < 0.03) burstDone.current = 0;
+    if (state.intro > 0.04 && burstDone.current === 0 && !state.reduced) {
       burstDone.current = 1;
       const cx = group.current ? 0.5 + (group.current.position.x / halfW) * 0.5 : 0.74;
       const cy = group.current ? 0.5 + (group.current.position.y / halfH) * 0.5 : 0.50;
-      for (let i = 0; i < 18; i++) {
-        const a = (i / 18) * Math.PI * 2;
-        const r = 0.22;
-        const tx = -Math.sin(a) * 320, ty = Math.cos(a) * 320;
+      const shardDirs: [number, number][] = [
+        [-2.55, 0.80], [-0.85, 2.05], [-0.15, -1.85],
+        [0.55, 1.90], [2.65, 1.10], [2.35, -1.55],
+      ];
+      for (let i = 0; i < shardDirs.length; i++) {
+        const [ox, oy] = shardDirs[i];
+        const len = Math.max(0.001, Math.hypot(ox, oy));
+        const ux = ox / len, uy = oy / len;
+        s.splat({
+          x: THREE.MathUtils.clamp(cx + (ux * 0.24) / aspect, 0.04, 0.96),
+          y: THREE.MathUtils.clamp(cy + uy * 0.24, 0.04, 0.96),
+          dx: -ux * 920,
+          dy: -uy * 920,
+          color: (i % 2 ? CYAN : BLUE).map((v) => v * 0.58) as [number, number, number],
+          radius: 0.12,
+        });
+      }
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const r = 0.20;
+        const tx = -Math.sin(a) * 280, ty = Math.cos(a) * 280;
         s.splat({
           x: cx + Math.cos(a) * r / aspect,
           y: cy + Math.sin(a) * r,
-          dx: -Math.cos(a) * 860 + tx,
-          dy: -Math.sin(a) * 860 + ty,
-          color: (i % 3 ? BLUE : CYAN).map((v) => v * 0.52) as [number, number, number],
-          radius: 0.11,
+          dx: -Math.cos(a) * 760 + tx,
+          dy: -Math.sin(a) * 760 + ty,
+          color: (i % 3 ? BLUE : CYAN).map((v) => v * 0.44) as [number, number, number],
+          radius: 0.10,
         });
       }
     }
@@ -453,7 +472,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     bu.uRes.value.set(size.width, size.height); bu.uDyeTexel.value.set(1 / s.dye.w, 1 / s.dye.h);
     bu.uInkTexel.value.set(1 / s.ink.w, 1 / s.ink.h);
     bu.uTime.value = t; bu.uBloom.value = P.look.bloom * (1 - sub * 0.25); bu.uRefr.value = P.look.refraction; bu.uRefl.value = P.look.reflection;
-    bu.uScroll.value = pS; bu.uMono.value.set(projX, projY); bu.uLightAngle.value = lightAngle; bu.uLightPower.value = lightPower;
+    bu.uScroll.value = pS; bu.uDepth.value = pS; bu.uMono.value.set(projX, projY); bu.uLightAngle.value = lightAngle; bu.uLightPower.value = lightPower;
 
     const mu = monoMat.uniforms;
     mu.uLiquid.value = absorption;
@@ -462,6 +481,8 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     mu.uForm.value = form;
     mu.uDeform.value = P.geometry.deformation;
     mu.uScroll.value = pS;
+    mu.uDepth.value = pS;
+    mu.uIntroSweep.value = state.sweep;
     (mu.uPointer.value as THREE.Vector3).set(ptrX, ptrY, 0);
     mu.uPointerForce.value = force;
     (mu.uClick.value as THREE.Vector3).set(clickX, clickY, clickZ);
@@ -476,8 +497,8 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     mu.uLightPower.value = lightPower * (1 + 0.08 * Math.sin(springs.current.autoYaw + t * 0.32));
     (mu.uAccent.value as THREE.Color).copy(accent);
 
-    const meshVis = intro > 0.21 && absorption < 0.965;
-    g.visible = intro > 0.21;
+    const meshVis = intro > 0.04 && absorption < 0.965;
+    g.visible = intro > 0.04;
     if (mesh.current) {
       mesh.current.visible = meshVis;
       monoMat.depthWrite = absorption < 0.35;
@@ -494,11 +515,12 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     }
     if (!state.reduced) qc.current?.push(dt * 1000);
     const absorptionPhase = absorption <= 0.02 ? "solid" : absorption >= 0.965 ? "absorbed" : dAbsorb >= 0 ? "eroding" : "reconstructing";
+    const depthZone = pS < 0.15 ? "SURFACE" : pS < 0.35 ? "TWILIGHT" : pS < 0.60 ? "MIDNIGHT" : pS < 0.85 ? "ABYSS" : "HADAL CORE";
     if (typeof window !== "undefined") {
       window.__MZ__ = {
         fps: state.fps, frameMs: state.frameMs, tier: state.tier, dpr: gl.getPixelRatio(),
-        form, intro, liquid: absorption, absorption, meshVisible: meshVis, absorptionPhase,
-        autoSpinRate: P.ocean.autoSpinRate, autoYaw: springs.current.autoYaw,
+        form, intro, sweep: state.sweep, liquid: absorption, absorption, meshVisible: meshVis, absorptionPhase,
+        depthZone, autoSpinRate: P.ocean.autoSpinRate, autoYaw: springs.current.autoYaw,
         rotationY: g.rotation.y, rotationX: g.rotation.x,
         sculpture: { x: g.position.x, y: g.position.y, z: g.position.z, width: drag.width, height: drag.height, left: drag.left, top: drag.top, held: drag.active },
         scrollSmooth: pS, drawCalls: gl.info.render.calls, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures,

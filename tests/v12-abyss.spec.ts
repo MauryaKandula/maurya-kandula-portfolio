@@ -18,7 +18,19 @@ test.describe("V12 ABYSS INFINITY — MK absorption, XERO OS, horizontal exhibit
     page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 
     await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(() => {
+      try { sessionStorage.removeItem("mz-descent-seen"); } catch {}
+    });
     await page.goto("/");
+    await page.waitForFunction(
+      () => {
+        const f = Number(window.__MZ__?.form ?? 1);
+        return f > 0.10 && f < 0.68;
+      },
+      null,
+      { timeout: 10000 },
+    );
+    await page.screenshot({ path: "screenshots/tmp/v12-5-intro-symbols.png" });
     const skip = page.getByRole("button", { name: "Skip intro", exact: true });
     if (await skip.isVisible().catch(() => false)) await skip.click();
     await page.waitForFunction(() => Number(window.__MZ__?.form) === 1, null, { timeout: 20000 });
@@ -32,7 +44,7 @@ test.describe("V12 ABYSS INFINITY — MK absorption, XERO OS, horizontal exhibit
     await page.waitForTimeout(1150);
     const yaw1 = await page.evaluate(() => Number(window.__MZ__?.autoYaw ?? 0));
     expect(yaw1 - yaw0).toBeGreaterThan(0.025);
-    await page.screenshot({ path: "screenshots/tmp/v13-hero.png" });
+    await page.screenshot({ path: "screenshots/tmp/v12-5-hero.png" });
 
     // Hold-and-drag pauses autoYaw while held
     const control = page.getByRole("button", { name: "MK sculpture", exact: true });
@@ -53,17 +65,17 @@ test.describe("V12 ABYSS INFINITY — MK absorption, XERO OS, horizontal exhibit
     // Trigger rapid downward scroll -> mid & full dissolution WITHOUT scroll-driven spin
     await page.evaluate(() => window.scrollBy({ top: 520, behavior: "instant" }));
     await page.waitForTimeout(110);
-    await page.screenshot({ path: "screenshots/tmp/v13-absorb-mid.png" });
+    await page.screenshot({ path: "screenshots/tmp/v12-5-absorb-mid.png" });
     await page.evaluate(() => window.scrollBy({ top: 520, behavior: "instant" }));
-    await expect.poll(() => page.evaluate(() => Number(window.__MZ__?.liquid ?? 0))).toBeGreaterThan(0.75);
-    await page.screenshot({ path: "screenshots/tmp/v13-absorb-full.png" });
+    await page.waitForFunction(() => Number(window.__MZ__?.liquid ?? 0) > 0.75, null, { timeout: 3500 });
+    await page.screenshot({ path: "screenshots/tmp/v12-5-absorb-full.png" });
 
     // Wait for scroll stop -> front-facing MK reform before idle spin resumes
     await expect.poll(() => page.evaluate(() => Number(window.__MZ__?.liquid ?? 1)), { timeout: 6000 }).toBeLessThan(0.04);
     const restored = await page.evaluate(() => window.__MZ__);
     expect(restored?.meshVisible).toBe(true);
     expect(Math.abs(Number(restored?.rotationY ?? 9))).toBeLessThan(0.35);
-    await page.screenshot({ path: "screenshots/tmp/v13-reformed-front.png" });
+    await page.screenshot({ path: "screenshots/tmp/v12-5-reformed-front.png" });
 
     // Interrupted scroll reversal (down -> immediate up -> settle)
     await page.evaluate(() => window.scrollBy({ top: 460, behavior: "instant" }));
@@ -107,19 +119,34 @@ test.describe("V12 ABYSS INFINITY — MK absorption, XERO OS, horizontal exhibit
     await flag.getByRole("tab", { name: "Show DeepGuard" }).click();
     await expect(flag.locator(".flag-nav")).toContainText("04 / 06");
 
-    // Maurya's Core DNA interactive pillar switcher
+    // Maurya's Core DNA interactive pillar switcher + 5th Active R&D tab
     await page.locator("#current").scrollIntoViewIfNeeded();
     await page.getByRole("tab", { name: /Real-Time Voice & AI/ }).click();
     await expect(page.locator(".core-panel")).toContainText("16kHz AudioWorklet");
-    await page.waitForTimeout(1000);
-    await page.screenshot({ path: "screenshots/tmp/v13-core.png" });
+    await page.getByRole("tab", { name: /Active R&D & Roadmap/ }).click();
+    await expect(page.locator(".core-panel")).toContainText("D-Bus/Polkit");
 
-    // Final signal deep abyssal darkening capture
+    // 5-zone underwater bathymetry captures: TWILIGHT (22%), MIDNIGHT (48%), ABYSS (72%), HADAL CORE (#contact)
+    const maxScroll = await page.evaluate(() => Math.max(1, document.documentElement.scrollHeight - window.innerHeight));
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(maxScroll * 0.22));
+    await page.waitForTimeout(1000);
+    await page.screenshot({ path: "screenshots/tmp/v12-5-twilight.png" });
+
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(maxScroll * 0.48));
+    await page.waitForTimeout(1000);
+    await page.screenshot({ path: "screenshots/tmp/v12-5-midnight.png" });
+
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(maxScroll * 0.72));
+    await page.waitForTimeout(1000);
+    await page.screenshot({ path: "screenshots/tmp/v12-5-abyss.png" });
+
+    // Final signal deep abyssal darkening capture (HADAL CORE)
     await page.locator("#contact").scrollIntoViewIfNeeded();
     await page.waitForTimeout(1600);
     const botDepth = await page.evaluate(() => Number(getComputedStyle(document.documentElement).getPropertyValue("--ocean-depth") || "0"));
     expect(botDepth).toBeGreaterThan(0.85);
-    await page.screenshot({ path: "screenshots/tmp/v13-signal-abyss.png" });
+    await expect(page.locator(".depth-readout")).toContainText("HADAL CORE");
+    await page.screenshot({ path: "screenshots/tmp/v12-5-hadal-core.png" });
   });
 
   test("responsive sweep across 360px-2560px with compact mobile height & Ask Maurya clearance", async ({ page }) => {
@@ -149,7 +176,7 @@ test.describe("V12 ABYSS INFINITY — MK absorption, XERO OS, horizontal exhibit
     expect(mobileMetrics.totalH).toBeLessThan(11500);
     expect(mobileMetrics.xeroTop).toBeLessThan(1650);
     expect(mobileMetrics.overlapsCta).toBe(false);
-    await page.screenshot({ path: "screenshots/tmp/v13-mobile-hero.png" });
+    await page.screenshot({ path: "screenshots/tmp/v12-5-mobile.png" });
     await page.locator("#xero-os").scrollIntoViewIfNeeded();
     await page.waitForTimeout(450);
     await page.screenshot({ path: "screenshots/tmp/v12-1-mobile-xero.png" });
