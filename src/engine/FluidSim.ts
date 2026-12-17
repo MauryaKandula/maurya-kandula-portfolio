@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import {
   simVert, advectionFrag, divergenceFrag, curlFrag, vorticityFrag, viscosityFrag,
-  pressureFrag, gradientFrag, clearFrag, splatFrag, ambientFrag,
+  pressureFrag, gradientFrag, clearFrag, splatFrag, ambientFrag, absorbVelFrag, absorbInkFrag,
 } from "./shaders/fluid";
 import { params } from "./params";
 
@@ -39,7 +39,7 @@ export interface SplatInput { x: number; y: number; dx: number; dy: number; colo
 
 /** GPU fluid simulation: all state lives in half-float framebuffers; the CPU only issues draw calls. */
 export class FluidSim {
-  velocity!: DoubleFBO; dye!: DoubleFBO; pressure!: DoubleFBO;
+  velocity!: DoubleFBO; dye!: DoubleFBO; pressure!: DoubleFBO; ink!: DoubleFBO;
   divergence!: THREE.WebGLRenderTarget; curl!: THREE.WebGLRenderTarget;
   private scene = new THREE.Scene();
   private cam = new THREE.Camera();
@@ -65,6 +65,8 @@ export class FluidSim {
       clear: mk(clearFrag, { uTexture: t(), value: { value: 0.8 } }),
       splat: mk(splatFrag, { uTarget: t(), aspect: { value: 1 }, color: { value: new THREE.Vector3() }, point: { value: new THREE.Vector2() }, radius: { value: 0.01 } }),
       ambient: mk(ambientFrag, { uVelocity: t(), uTime: { value: 0 }, uAmbient: { value: 1 }, uTurb: { value: 1 }, aspect: { value: 1 }, dt: { value: 0 } }),
+      absorbVel: mk(absorbVelFrag, { uVelocity: t(), uMkMask: t(), uMode: { value: 0 }, uStrength: { value: 0 }, uScrollDir: { value: 1 }, uMkCenter: { value: new THREE.Vector2(0.7, 0.5) }, uTime: { value: 0 }, aspect: { value: 1 }, dt: { value: 0 } }),
+      absorbInk: mk(absorbInkFrag, { uInk: t(), uMkMask: t(), uDeposit: { value: 0 }, uConsume: { value: 0 }, uDecay: { value: 0.35 }, dt: { value: 0 } }),
     };
     this.mesh = new THREE.Mesh(this.geo, this.mats.clear);
     this.mesh.frustumCulled = false;
@@ -79,12 +81,13 @@ export class FluidSim {
     this.velocity = new DoubleFBO(sw, sh, THREE.LinearFilter);
     this.pressure = new DoubleFBO(sw, sh, THREE.NearestFilter);
     this.dye = new DoubleFBO(dw, dh, THREE.LinearFilter);
+    this.ink = new DoubleFBO(sw, sh, THREE.LinearFilter);
     this.divergence = makeRT(sw, sh, THREE.NearestFilter);
     this.curl = makeRT(sw, sh, THREE.NearestFilter);
   }
 
   private freeTargets() {
-    this.velocity.dispose(); this.pressure.dispose(); this.dye.dispose();
+    this.velocity.dispose(); this.pressure.dispose(); this.dye.dispose(); this.ink.dispose();
     this.divergence.dispose(); this.curl.dispose();
   }
 
@@ -119,6 +122,40 @@ export class FluidSim {
     m.uniforms.uTarget.value = d.read.texture;
     m.uniforms.color.value.set(...s.color);
     this.blit(m, d.write, this.dTexel.set(1 / d.w, 1 / d.h)); d.swap();
+  }
+
+  applyAbsorption(
+    mkMaskTex: THREE.Texture,
+    opts: { mode: number; velStrength: number; scrollDir: number; centerX: number; centerY: number; deposit: number; consume: number; decay: number; dt: number },
+  ) {
+    const v = this.velocity;
+    const vt = this.vTexel.set(1 / v.w, 1 / v.h);
+    if (Math.abs(opts.mode) > 0.001 && opts.velStrength > 0.001) {
+      const m = this.mats.absorbVel;
+      m.uniforms.uVelocity.value = v.read.texture;
+      m.uniforms.uMkMask.value = mkMaskTex;
+      m.uniforms.uMode.value = opts.mode;
+      m.uniforms.uStrength.value = opts.velStrength;
+      m.uniforms.uScrollDir.value = opts.scrollDir;
+      (m.uniforms.uMkCenter.value as THREE.Vector2).set(opts.centerX, opts.centerY);
+      m.uniforms.uTime.value = this.time;
+      m.uniforms.aspect.value = this.aspect;
+      m.uniforms.dt.value = opts.dt;
+      this.blit(m, v.write, vt);
+      v.swap();
+    }
+    if (opts.deposit > 0.0005 || opts.consume > 0.0005 || opts.decay > 0.001) {
+      const m = this.mats.absorbInk;
+      m.uniforms.uInk.value = this.ink.read.texture;
+      m.uniforms.uMkMask.value = mkMaskTex;
+      m.uniforms.uDeposit.value = opts.deposit;
+      m.uniforms.uConsume.value = opts.consume;
+      m.uniforms.uDecay.value = opts.decay;
+      m.uniforms.dt.value = opts.dt;
+      this.blit(m, this.ink.write, vt);
+      this.ink.swap();
+    }
+    this.gl.setRenderTarget(null);
   }
 
   step(dt: number, ambientScale: number, pressureIter: number) {
@@ -172,6 +209,9 @@ export class FluidSim {
     m.uniforms.uVelocity.value = v.read.texture; m.uniforms.uSource.value = this.dye.read.texture;
     m.uniforms.dissipation.value = p.dyeDissipation; m.uniforms.maxValue.value = 1.3;
     this.blit(m, this.dye.write, vt.set(1 / v.w, 1 / v.h)); this.dye.swap();
+    m.uniforms.uVelocity.value = v.read.texture; m.uniforms.uSource.value = this.ink.read.texture;
+    m.uniforms.dissipation.value = p.inkDissipation; m.uniforms.maxValue.value = 1.25;
+    this.blit(m, this.ink.write, vt); this.ink.swap();
     void dyeT;
 
     this.gl.setRenderTarget(null);

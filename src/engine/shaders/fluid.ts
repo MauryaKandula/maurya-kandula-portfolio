@@ -119,3 +119,53 @@ void main(){
   vec2 v = texture2D(uVelocity, vUv).xy + f * 24.0 * dt;
   gl_FragColor = vec4(v, 0.0, 1.0);
 }`;
+
+/** Injects bounded tangential ocean shear during MK dissolution and local convergence pull on reconstruction. */
+export const absorbVelFrag = /* glsl */ `
+varying vec2 vUv; varying vec2 vL; varying vec2 vR; varying vec2 vT; varying vec2 vB;
+uniform sampler2D uVelocity; uniform sampler2D uMkMask;
+uniform float uMode; uniform float uStrength; uniform float uScrollDir;
+uniform vec2 uMkCenter; uniform float uTime; uniform float aspect; uniform float dt;
+void main(){
+  vec2 vel = texture2D(uVelocity, vUv).xy;
+  vec3 mask = texture2D(uMkMask, vUv).rgb;
+  float ml = texture2D(uMkMask, vL).r;
+  float mr = texture2D(uMkMask, vR).r;
+  float mt = texture2D(uMkMask, vT).r;
+  float mb = texture2D(uMkMask, vB).r;
+  vec2 maskGrad = vec2(mr - ml, mt - mb);
+  if (uMode > 0.0) {
+    float band = clamp(mask.g * 1.4 + mask.b * 0.45, 0.0, 1.0);
+    vec2 lateral = vec2(sin(vUv.y * 14.0 + uTime * 1.8) * 165.0, -uScrollDir * 235.0);
+    vec2 shear = vec2(-maskGrad.y, maskGrad.x) * 200.0;
+    vel += (lateral + shear) * band * uStrength * dt * 6.5;
+  } else if (uMode < 0.0) {
+    vec2 toCenter = vec2((uMkCenter.x - vUv.x) * aspect, uMkCenter.y - vUv.y);
+    float dist = length(toCenter) + 0.0001;
+    float halo = exp(-dist * dist * 16.0) * (1.0 - mask.r * 0.6);
+    vec2 pull = (toCenter / dist * 145.0 + maskGrad * 210.0) * halo;
+    vel += pull * uStrength * dt * 5.0;
+  }
+  gl_FragColor = vec4(clamp(vel, -900.0, 900.0), 0.0, 1.0);
+}`;
+
+/** Deposits midnight-blue titanium concentration along eroding MK edges and consumes it on emergence. */
+export const absorbInkFrag = /* glsl */ `
+varying vec2 vUv;
+uniform sampler2D uInk; uniform sampler2D uMkMask;
+uniform float uDeposit; uniform float uConsume; uniform float uDecay; uniform float dt;
+void main(){
+  vec4 ink = texture2D(uInk, vUv);
+  vec3 mask = texture2D(uMkMask, vUv).rgb;
+  if (uDeposit > 0.0) {
+    ink.r += (mask.g * 1.15 + mask.b * 0.28) * uDeposit * dt * 4.2;
+    ink.g += mask.g * uDeposit * dt * 3.8;
+  }
+  if (uConsume > 0.0) {
+    float take = mask.r * uConsume * dt * 3.6;
+    ink.r = max(0.0, ink.r - take);
+    ink.g = max(0.0, ink.g - take * 1.2);
+  }
+  ink.rg /= (1.0 + uDecay * dt);
+  gl_FragColor = vec4(clamp(ink.r, 0.0, 1.25), clamp(ink.g, 0.0, 1.0), 0.0, 1.0);
+}`;

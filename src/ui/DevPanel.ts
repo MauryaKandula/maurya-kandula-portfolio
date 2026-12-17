@@ -10,6 +10,7 @@ export function mountDevPanel(): () => void {
   f.add(params.fluid, "turbulence", 0, 2, 0.01);
   f.add(params.fluid, "vorticity", 0, 60, 0.5);
   f.add(params.fluid, "dyeDissipation", 0, 4, 0.01).name("dye dissipation");
+  f.add(params.fluid, "inkDissipation", 0, 2, 0.01).name("ink dissipation");
   f.add(params.fluid, "velocityDissipation", 0, 3, 0.01).name("velocity dissipation");
   f.add(params.fluid, "pointerInfluence", 0, 3, 0.01).name("pointer influence");
   f.add(params.fluid, "rippleIntensity", 0, 3, 0.01).name("ripple intensity");
@@ -28,6 +29,9 @@ export function mountDevPanel(): () => void {
   const g = gui.addFolder("Geometry / camera / time");
   g.add(params.ocean, "turns", 1, 1.5, 0.01);
   g.add(params.ocean, "caustics", 0, 0.8, 0.01);
+  g.add(params.ocean, "waveAttack", 2, 20, 0.2).name("absorb attack");
+  g.add(params.ocean, "waveRelease", 1, 12, 0.2).name("reconstruct rate");
+  g.add(params.ocean, "waveHold", 0.05, 0.5, 0.01).name("stop hold (s)");
   g.add(params.animation, "descent", 2, 6, 0.05);
   g.add(params.geometry, "deformation", 0, 3, 0.01).name("geometry deformation");
   g.add(params.camera, "movement", 0, 2, 0.01).name("camera movement");

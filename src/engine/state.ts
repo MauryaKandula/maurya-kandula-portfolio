@@ -20,7 +20,7 @@ export function pointerToUv(clientX: number, clientY: number) {
 }
 
 // Discrete actions only. Continuous animation remains on the shared ticker.
-export type ExperienceAction = "replay" | "skip" | "enable" | "silence" | "chapter" | "assembly" | "discovery" | "command";
+export type ExperienceAction = "replay" | "skip" | "enable" | "silence" | "chapter" | "assembly" | "discovery" | "command" | "dissolve" | "reconstruct" | "slide";
 export function signal(action: ExperienceAction) {
   window.dispatchEvent(new CustomEvent("mz-experience", { detail: action }));
 }

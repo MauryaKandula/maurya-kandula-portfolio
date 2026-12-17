@@ -1,4 +1,4 @@
-/** Shared GLSL: simplex noise (Ashima/McEwan, MIT) and the procedural studio environment used for chrome reflections. */
+/** Shared GLSL: simplex noise (Ashima/McEwan, MIT), procedural studio environment, and coherent MK fluid erosion. */
 export const noiseGLSL = /* glsl */ `
 vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
 vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}
@@ -30,66 +30,101 @@ uniform float uLightAngle; uniform float uLightPower; uniform vec3 uAccent;
 // Procedural studio: obsidian dome, a blue horizon band, two strip softboxes and a cyan kicker.
 vec3 studioEnv(vec3 r){
   float y = r.y;
-  vec3 col = mix(vec3(0.002,0.006,0.02), vec3(0.015,0.05,0.14), smoothstep(-0.6,0.9,y));
-  col += vec3(0.25,0.55,1.0) * exp(-pow(abs(y-0.02)*5.5,2.0)) * 0.55;
+  vec3 col = mix(vec3(0.002,0.007,0.022), vec3(0.018,0.06,0.16), smoothstep(-0.6,0.9,y));
+  col += vec3(0.26,0.58,1.0) * exp(-pow(abs(y-0.02)*5.2,2.0)) * 0.6;
   float a = atan(r.z, r.x) + uLightAngle;
   float box1 = smoothstep(0.90,0.965,cos(a-0.55)) * smoothstep(0.05,0.35,y) * (1.0-smoothstep(0.75,0.95,y));
   float box2 = smoothstep(0.93,0.985,cos(a+2.3)) * smoothstep(-0.35,0.0,y) * (1.0-smoothstep(0.45,0.75,y));
   float top  = smoothstep(0.82,0.98,y);
-  col += vec3(0.92,0.97,1.0) * box1 * 3.2 * uLightPower;
-  col += uAccent * box2 * 2.6 * uLightPower;
-  col += vec3(0.55,0.8,1.0) * top * 1.1 * uLightPower;
-  col += vec3(0.0,0.35,0.7) * smoothstep(0.7,1.0,-y) * 0.5;
+  col += vec3(0.92,0.97,1.0) * box1 * 3.35 * uLightPower;
+  col += uAccent * box2 * 2.75 * uLightPower;
+  col += vec3(0.55,0.82,1.0) * top * 1.15 * uLightPower;
+  col += vec3(0.0,0.35,0.72) * smoothstep(0.7,1.0,-y) * 0.55;
   return col;
 }
 `;
 
-/** Full-screen composite: renders the fluid as a thin refractive liquid-metal film over an engineered backdrop. */
+/** Shared coherent erosion scalar (0..1): grazing edges & scroll-facing contours erode first into ocean currents. */
+export const erosionGLSL = /* glsl */ `
+float erosionField(vec3 localPos, vec3 nL, vec2 vel, float scrollDir, float t){
+  vec2 adv = clamp(vel * 0.0012, -0.35, 0.35);
+  float n1 = snoise(localPos * 1.65 + vec3(adv.x, adv.y, t * 0.16));
+  float n2 = snoise(localPos * 3.6 - vec3(t * 0.22, adv.y * 1.4, 0.0));
+  float fbm = clamp(0.5 + 0.34 * n1 + 0.16 * n2, 0.0, 1.0);
+  // Edges and scroll-leading rim dissolve earlier than the core spine, keeping reconstruction coherent.
+  float edgeBias = mix(0.0, 0.24, 1.0 - abs(nL.z));
+  float outerBias = clamp((abs(localPos.x) * 0.45 + abs(localPos.y) * 0.35) * 0.22, 0.0, 0.22);
+  float dirBias = clamp((-localPos.y * scrollDir * 0.14 + 0.08), 0.0, 0.22);
+  return clamp(fbm * 0.62 + 0.38 - edgeBias * 0.55 - outerBias * 0.45 - dirBias * 0.35, 0.0, 1.0);
+}
+`;
+
+/** Full-screen composite: renders the fluid + absorbed midnight-blue MK currents inside an Abyss Infinity ocean. */
 export const compositeVert = /* glsl */ `
 varying vec2 vUv;
 void main(){ vUv = position.xy*0.5+0.5; gl_Position = vec4(position.xy, 0.9999, 1.0); }`;
 
 export const compositeFrag = /* glsl */ `
 varying vec2 vUv;
-uniform sampler2D uDye; uniform sampler2D uVel;
-uniform vec2 uRes; uniform vec2 uDyeTexel; uniform float uTime;
-uniform float uBloom; uniform float uRefr; uniform float uRefl; uniform float uScroll; uniform vec2 uMono; uniform float uDive; uniform float uScatter; uniform float uSediment;
-uniform float uBackdrop; uniform float uWave; uniform float uCaustic;
+uniform sampler2D uDye; uniform sampler2D uVel; uniform sampler2D uInk;
+uniform vec2 uRes; uniform vec2 uDyeTexel; uniform vec2 uInkTexel; uniform float uTime;
+uniform float uBloom; uniform float uRefr; uniform float uRefl; uniform float uScroll; uniform vec2 uMono;
+uniform float uDive; uniform float uScatter; uniform float uSediment;
+uniform float uBackdrop; uniform float uWave; uniform float uCaustic; uniform float uAbsorb;
 ${envGLSL}
 float H(vec2 uv){ vec3 d = texture2D(uDye, uv).rgb; return dot(d, vec3(0.25, 0.5, 0.25)); }
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 
-vec3 backdrop(vec2 uv, float asp){
+vec3 backdrop(vec2 uv, float asp, float depth){
   vec2 c = uv - vec2(uMono.x, uMono.y);
   float rr = length(vec2(c.x * asp, c.y));
-  vec3 base = mix(vec3(0.004,0.008,0.022), vec3(0.006,0.03,0.09), 1.0 - smoothstep(0.0, 1.2, rr));
-  base += vec3(0.0,0.10,0.30) * exp(-rr*rr*5.0) * 0.6;
-  // engineering grid: hairlines with perspective-less fade
+  vec3 shallow = mix(vec3(0.004,0.014,0.038), vec3(0.008,0.042,0.12), 1.0 - smoothstep(0.0, 1.25, rr));
+  vec3 abyss = mix(vec3(0.001,0.004,0.014), vec3(0.004,0.022,0.068), 1.0 - smoothstep(0.0, 1.15, rr));
+  vec3 base = mix(shallow, abyss, depth);
+  base += vec3(0.0,0.11,0.34) * exp(-rr*rr*4.8) * (0.58 - 0.18 * depth);
+  // Subtle distant submerged abyssal ridge / monolith silhouette in mid-ocean depth
+  float ridgeMask = smoothstep(0.14, 0.36, uScroll) * (1.0 - smoothstep(0.72, 0.94, uScroll));
+  float ridgeH = 0.15 + 0.055 * sin(uv.x * 7.2 + uScroll * 1.4) + 0.025 * cos(uv.x * 19.0 - 0.8);
+  float ridge = (1.0 - smoothstep(ridgeH - 0.012, ridgeH + 0.025, uv.y)) * ridgeMask;
+  base = mix(base, vec3(0.002, 0.007, 0.020), ridge * 0.65);
+  // Subtle architectural grid fade
   vec2 g = vec2(uv.x * asp, uv.y) * 14.0 + vec2(0.0, uScroll * 3.0);
   vec2 f = abs(fract(g) - 0.5);
-  float line = max(smoothstep(0.485, 0.5, f.x), smoothstep(0.485, 0.5, f.y));
-  base += vec3(0.25,0.55,0.95) * line * 0.032 * (1.0 - smoothstep(0.2, 1.4, rr));
+  float line = max(smoothstep(0.486, 0.5, f.x), smoothstep(0.486, 0.5, f.y));
+  base += vec3(0.22,0.52,0.92) * line * 0.026 * (1.0 - smoothstep(0.2, 1.35, rr)) * (1.0 - depth * 0.4);
   return base * uBackdrop;
 }
 
 void main(){
   vec2 uv = vUv; float asp = uRes.x / uRes.y;
+  float depth = smoothstep(0.0, 0.68, uScroll) * (1.0 - smoothstep(0.84, 1.0, uScroll));
   vec2 e = uDyeTexel * 1.6;
   float h = H(uv);
   float hl = H(uv - vec2(e.x,0.0)), hr = H(uv + vec2(e.x,0.0)), ht = H(uv + vec2(0.0,e.y)), hb = H(uv - vec2(0.0,e.y));
   vec2 g = vec2(hr - hl, ht - hb);
-  vec3 n = normalize(vec3(-g * 5.5 * uRefl, 1.0));
+
+  // Sample absorbed midnight-blue MK concentration & its gradient
+  vec2 ie = uInkTexel * 2.0;
+  vec2 ink = texture2D(uInk, uv).rg;
+  float il = texture2D(uInk, uv - vec2(ie.x, 0.0)).r;
+  float ir = texture2D(uInk, uv + vec2(ie.x, 0.0)).r;
+  float it = texture2D(uInk, uv + vec2(0.0, ie.y)).r;
+  float ib = texture2D(uInk, uv - vec2(0.0, ie.y)).r;
+  vec2 inkG = vec2(ir - il, it - ib);
+  float darkMass = clamp(ink.r, 0.0, 1.25);
+
+  vec3 n = normalize(vec3(-(g * 5.5 + inkG * 3.8) * uRefl, 1.0));
   vec2 vel = texture2D(uVel, uv).xy;
   float speed = length(vel);
 
-  // optical distortion + subtle chromatic dispersion of the backdrop seen through the liquid film
-  vec2 off = -g * (0.8 * uRefr) * (0.6 + h);
+  // Optical distortion + subtle dispersion driven by fluid thickness and absorbed MK currents
+  vec2 off = -(g * (0.8 * uRefr) * (0.6 + h)) - inkG * (0.58 * uRefr);
   vec3 bg;
-  bg.r = backdrop(uv + off * 0.97, asp).r;
-  bg.g = backdrop(uv + off * 1.00, asp).g;
-  bg.b = backdrop(uv + off * 1.03, asp).b;
+  bg.r = backdrop(uv + off * 0.97, asp, depth).r;
+  bg.g = backdrop(uv + off * 1.00, asp, depth).g;
+  bg.b = backdrop(uv + off * 1.03, asp, depth).b;
 
-  // liquid-metal film shading
+  // Liquid-metal film shading
   float cover = smoothstep(0.012, 0.32, h);
   vec3 R = normalize(vec3(n.xy * 3.2, 0.55));
   vec3 env = studioEnv(R);
@@ -99,12 +134,11 @@ void main(){
   vec3 film = env * (0.25 + 0.75 * fres) * vec3(0.8, 0.92, 1.0);
   film += tint * (0.05 + 0.14 * h);
   float gm = length(g);
-  film += vec3(0.7,0.95,1.0) * smoothstep(0.004, 0.048, gm) * 0.52 * uRefl; // crisp specular rims on ridges
-  film += vec3(0.0,0.6,1.0) * clamp(speed * 0.004, 0.0, 0.5) * cover; // kinetic energy shimmer
+  film += vec3(0.7,0.95,1.0) * smoothstep(0.004, 0.048, gm) * 0.52 * uRefl;
+  film += vec3(0.0,0.6,1.0) * clamp(speed * 0.004, 0.0, 0.5) * cover;
   vec3 col = mix(bg, film / (1.0 + film * 0.6), cover * 0.9);
 
-  // A grazing caustic follows the sculpture. The dye gradient refracts its
-  // edges, keeping a quiet waterline even when the field has settled.
+  // Refracted waterline caustic
   vec2 q = (uv - uMono + clamp(off, -0.06, 0.06) * 0.38) * vec2(asp, 1.0);
   float phase = uTime * 0.21 + uScroll * 3.0;
   float fold = sin(4.4*q.x + phase) * 0.08 + 0.034*sin(8.5*q.x - phase);
@@ -113,31 +147,40 @@ void main(){
   float glow = exp(-abs(crest)*13.0);
   float edge = exp(-abs(seam)*105.0) + 0.55*exp(-abs(crest)*220.0);
   float focus = mix(0.45, 1.0, smoothstep(0.6,1.4,asp)) * exp(-q.x*q.x*4.0) * (1.0 - 0.68*cover);
-  col += (vec3(0.0,0.16,0.53)*glow + vec3(0.06,0.52,0.97)*edge) * uWave * focus;
+  col += (vec3(0.0,0.16,0.53)*glow + vec3(0.06,0.52,0.97)*edge) * uWave * focus * (1.0 - 0.4 * uAbsorb);
 
-  // Refracted shafts from a distant surface. Use the same thickness gradient
-  // as the waterline so a pointer impulse bends the light as well as the film.
-  float depth = smoothstep(0.0, 0.68, uScroll) * (1.0 - smoothstep(0.80, 1.0, uScroll));
-  vec2 water = uv + clamp(off, -0.035, 0.035) * 0.18;
+  // Refracted shafts from the ocean surface
+  vec2 water = uv + clamp(off, -0.04, 0.04) * 0.22;
   float fall = 1.0 - water.y;
   float source = mix(0.5, 0.72, smoothstep(0.48,0.9,uDive)) - 0.14*depth;
   float ray = ((water.x-source)*asp + 0.19*fall) / (0.48 + fall);
   float drift = uTime * 0.105;
   float bends = 0.38*sin(ray*11.0+drift) + 0.19*sin(ray*17.0-drift*1.3);
   float caustic = 0.5 + 0.5*cos(24.0*ray + bends*6.0 + drift);
-  float sun = exp(-ray*ray*1.9 - fall*2.75);
-  float shafts = (0.38 + caustic*caustic*0.42 + 0.13*sin(ray*72.0 + 4.0*bends)) * sun;
-  vec3 scattering = mix(vec3(0.025,0.32,0.57), vec3(0.006,0.09,0.34), depth);
+  float sun = exp(-ray*ray*1.9 - fall*2.55);
+  float shafts = (0.42 + caustic*caustic*0.44 + 0.14*sin(ray*72.0 + 4.0*bends)) * sun;
+  vec3 scattering = mix(vec3(0.03,0.36,0.64), vec3(0.008,0.10,0.36), depth);
   col += scattering * shafts * uScatter;
-  // Intersecting, refracted folds suggest distant ocean caustics in this same pass.
-  vec2 floorUv = vec2(water.x * asp, water.y * 1.4) + off * 0.22;
+
+  // Distant ocean floor caustics
+  vec2 floorUv = vec2(water.x * asp, water.y * 1.4) + off * 0.24;
   float c1 = sin(floorUv.x * 12.0 + floorUv.y * 8.0 + drift);
   float c2 = sin(floorUv.x * -9.0 + floorUv.y * 11.0 - drift * 0.7 + c1 * 0.6);
-  float lace = pow(max(0.0, 1.0 - abs(c1 + c2)), 12.0);
-  col += vec3(0.008,0.12,0.23) * lace * uCaustic * (0.25 + depth * 0.5) * (1.0 - smoothstep(0.15,0.9,uv.y));
+  float lace = pow(max(0.0, 1.0 - abs(c1 + c2)), 11.0);
+  col += vec3(0.01,0.14,0.28) * lace * uCaustic * (0.28 + depth * 0.55) * (1.0 - smoothstep(0.15,0.9,uv.y));
   col *= 1.0 - depth * 0.10;
+
+  // Transported midnight-blue titanium current from dissolved MK
+  if (darkMass > 0.003 || ink.g > 0.003) {
+    float massW = smoothstep(0.02, 0.85, darkMass);
+    vec3 currentCol = vec3(0.003, 0.018, 0.062);
+    col = mix(col, currentCol, massW * 0.74);
+    float ridge = smoothstep(0.015, 0.16, length(inkG)) * uRefl;
+    col += vec3(0.04, 0.44, 0.86) * ridge * (0.5 + 0.5 * massW);
+    col += vec3(0.18, 0.86, 1.0) * ink.g * 0.24;
+  }
+
   if (uSediment > 0.0) {
-    // One subpixel glint per sparse cell, carried inward during the descent.
     vec2 grid = (q + vec2(0.0, 0.012*uTime + uScroll*0.65)) * 11.0;
     grid += q * 13.0 * smoothstep(0.07, 0.54, uDive);
     vec2 cell = floor(grid);
@@ -146,21 +189,20 @@ void main(){
     float sparkle = 0.55 + 0.45*cos(seed*40.0 + uTime*0.71);
     float pixel = clamp(24.0/uRes.y, 0.013, 0.04);
     float dust = (1.0 - smoothstep(0.0, pixel*1.5, length(mote))) * sparkle;
-    col += vec3(0.44,0.84,1.0) * dust * uSediment * step(0.74,seed) * (0.32 + sun);
+    col += vec3(0.44,0.86,1.0) * dust * uSediment * step(0.72,seed) * (0.34 + sun + depth * 0.25);
   }
 
-  // multi-scale bloom taken straight from the fluid thickness field
+  // Multi-scale bloom from fluid thickness
   vec3 bl = vec3(0.0);
   for (int i = 0; i < 6; i++) {
     float a = float(i) * 1.047198;
     vec2 d = vec2(cos(a), sin(a));
     bl += texture2D(uDye, uv + d * uDyeTexel * 7.0).rgb + texture2D(uDye, uv + d * uDyeTexel * 18.0).rgb * 0.7;
   }
-  col += bl / 6.0 * vec3(0.10,0.42,0.9) * uBloom * 0.55;
+  col += bl / 6.0 * vec3(0.10,0.42,0.9) * uBloom * 0.52;
 
-  // vignette, grain, soft tone shaping
   float vig = 1.0 - smoothstep(0.25, 1.25, length((uv - 0.5) * vec2(asp * 0.8, 1.0)));
-  col *= mix(0.4, 1.0, vig);
+  col *= mix(0.42, 1.0, vig);
   if (uDive < 1.0) {
     float d = length(q);
     float wave = d - (uDive - 0.54)*2.5;
@@ -174,16 +216,11 @@ void main(){
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-/** Liquid-titanium MK: smooth beveled mesh; analytic surface-gradient normals keep bevels crisp while faces ripple. */
-export const monoVert = /* glsl */ `
-attribute vec3 currentPos;
-uniform float uLiquid; uniform float uTime; uniform float uForm; uniform float uDeform; uniform float uScroll;
-uniform vec3 uPointer; uniform float uPointerForce; uniform vec3 uClick; uniform float uRipple;
-varying vec3 vWorldPos; varying vec3 vNormalW; varying float vDisp; varying float vForm;
+const mkTransformGLSL = /* glsl */ `
 ${noiseGLSL}
 float easeOut(float x){ return 1.0 - pow(1.0 - clamp(x,0.0,1.0), 3.0); }
 
-vec3 basePos(vec3 p, vec3 n, out float t){
+vec3 basePos(vec3 p, vec3 n, float uForm, float uTime, float uScroll, out float t){
   float stagger = (p.x * 0.5 + 0.5) * 0.35 + snoise(p * 0.8) * 0.08;
   t = mix(easeOut(uForm * 1.45 - stagger), 1.0, smoothstep(0.92,1.0,uForm));
   vec3 blob = vec3(0.12*p.x, p.y*0.78, p.z*0.5);
@@ -196,7 +233,7 @@ vec3 basePos(vec3 p, vec3 n, out float t){
   return q;
 }
 
-float dispField(vec3 p, vec3 n0, float t){
+float dispField(vec3 p, vec3 n0, float t, float uTime, float uDeform, vec3 uPointer, float uPointerForce, vec3 uClick, float uRipple){
   float faceMask = mix(0.35, 1.0, abs(n0.z));
   float nz = snoise(p * 1.25 + vec3(0.0, 0.0, uTime * 0.09));
   float nz2 = snoise(p * 2.8 - vec3(uTime * 0.14, 0.0, 0.0));
@@ -209,46 +246,107 @@ float dispField(vec3 p, vec3 n0, float t){
   d += w * 0.065 * uRipple * step(0.0, uClick.z);
   return d;
 }
+`;
 
+/** Offscreen MK silhouette & active erosion mask rendered at simRes using exact camera + modelMatrix. */
+export const mkMaskVert = /* glsl */ `
+uniform sampler2D uVel;
+uniform float uLiquid; uniform float uTime; uniform float uForm; uniform float uDeform; uniform float uScroll;
+uniform vec3 uPointer; uniform float uPointerForce; uniform vec3 uClick; uniform float uRipple;
+varying vec3 vLocalPos; varying vec3 vNormalL; varying vec2 vVel;
+${mkTransformGLSL}
+void main(){
+  vec3 n0 = normalize(normal);
+  float t;
+  vec3 P = basePos(position, n0, uForm, uTime, uScroll, t);
+  float d0 = dispField(position, n0, t, uTime, uDeform, uPointer, uPointerForce, uClick, uRipple);
+  P += n0 * d0;
+  vec4 wp = modelMatrix * vec4(P, 1.0);
+  vec4 clip = projectionMatrix * viewMatrix * wp;
+  vec2 suv = clamp(clip.xy / max(0.0001, clip.w) * 0.5 + 0.5, 0.0, 1.0);
+  vec2 vel = texture2D(uVel, suv).xy;
+  if (uLiquid > 0.001) {
+    float edgeW = mix(0.25, 1.0, 1.0 - abs(n0.z));
+    P.xy += clamp(vel * 0.00024, -0.08, 0.08) * uLiquid * edgeW;
+    wp = modelMatrix * vec4(P, 1.0);
+    clip = projectionMatrix * viewMatrix * wp;
+  }
+  vLocalPos = position;
+  vNormalL = n0;
+  vVel = vel;
+  gl_Position = clip;
+}`;
+
+export const mkMaskFrag = /* glsl */ `
+varying vec3 vLocalPos; varying vec3 vNormalL; varying vec2 vVel;
+uniform float uLiquid; uniform float uScrollDir; uniform float uTime;
+${noiseGLSL}
+${erosionGLSL}
+void main(){
+  float E = erosionField(vLocalPos, normalize(vNormalL), vVel, uScrollDir, uTime);
+  float thr = uLiquid * 1.24 - 0.12;
+  float solid = uLiquid <= 0.001 ? 1.0 : smoothstep(thr - 0.11, thr + 0.11, E);
+  float activeBand = (uLiquid > 0.01 && uLiquid < 0.99) ? exp(-pow((E - thr) * 8.5, 2.0)) : 0.0;
+  float dissolved = 1.0 - solid;
+  gl_FragColor = vec4(1.0, activeBand, dissolved, 1.0);
+}`;
+
+/** Liquid-titanium MK: smooth beveled mesh with coherent fluid erosion & zero tube morph. */
+export const monoVert = /* glsl */ `
+uniform sampler2D uVel;
+uniform float uLiquid; uniform float uTime; uniform float uForm; uniform float uDeform; uniform float uScroll;
+uniform vec3 uPointer; uniform float uPointerForce; uniform vec3 uClick; uniform float uRipple;
+varying vec3 vWorldPos; varying vec3 vNormalW; varying float vDisp; varying float vForm;
+varying vec3 vLocalPos; varying vec3 vNormalL; varying vec2 vVel;
+${mkTransformGLSL}
 void main(){
   vec3 n0 = normalize(normal);
   vec3 tg = normalize(cross(n0, abs(n0.y) < 0.99 ? vec3(0.0,1.0,0.0) : vec3(1.0,0.0,0.0)));
   vec3 bt = cross(n0, tg);
   float eps = 0.028;
   float t;
-  vec3 P = basePos(position, n0, t);
-  float d0 = dispField(position, n0, t);
-  float d1 = dispField(position + tg * eps, n0, t);
-  float d2 = dispField(position + bt * eps, n0, t);
+  vec3 P = basePos(position, n0, uForm, uTime, uScroll, t);
+  float d0 = dispField(position, n0, t, uTime, uDeform, uPointer, uPointerForce, uClick, uRipple);
+  float d1 = dispField(position + tg * eps, n0, t, uTime, uDeform, uPointer, uPointerForce, uClick, uRipple);
+  float d2 = dispField(position + bt * eps, n0, t, uTime, uDeform, uPointer, uPointerForce, uClick, uRipple);
   vec3 nn = normalize(n0 - (tg * (d1 - d0) + bt * (d2 - d0)) / eps);
-  vDisp = d0; vForm = t;
   P += n0 * d0;
-  if (uLiquid > 0.001) {
-    float k = uLiquid * t;
-    vec3 stream = currentPos;
-    float x = stream.x;
-    float a = 2.55*x - 2.8*uTime + 6.0*uScroll;
-    float b = 4.6*x - 1.7*uTime;
-    float c = 2.0*x + 1.9*uTime;
-    // Inverse-transpose of the travelling shear, applied to ellipsoid normals.
-    vec3 n = (stream - vec3(sign(position.x)*0.82,0.,0.)) / vec3(1.2769,0.09,0.1156);
-    n.x -= (0.9435*cos(a)+0.368*cos(b))*n.y + 0.48*cos(c)*n.z;
-    stream.y += 0.37*sin(a) + 0.08*sin(b);
-    stream.z += 0.24*sin(c);
-    P = mix(P,stream,k);
-    nn = normalize(mix(nn,normalize(n),k) + vec3(0.,0.,0.00001));
-  }
   vec4 wp = modelMatrix * vec4(P, 1.0);
+  vec4 clip = projectionMatrix * viewMatrix * wp;
+  vec2 suv = clamp(clip.xy / max(0.0001, clip.w) * 0.5 + 0.5, 0.0, 1.0);
+  vec2 vel = texture2D(uVel, suv).xy;
+  if (uLiquid > 0.001) {
+    float edgeW = mix(0.25, 1.0, 1.0 - abs(n0.z));
+    P.xy += clamp(vel * 0.00024, -0.08, 0.08) * uLiquid * edgeW;
+    wp = modelMatrix * vec4(P, 1.0);
+    clip = projectionMatrix * viewMatrix * wp;
+  }
+  vDisp = d0; vForm = t;
+  vLocalPos = position; vNormalL = n0; vVel = vel;
   vWorldPos = wp.xyz;
   vNormalW = normalize(mat3(modelMatrix) * nn);
-  gl_Position = projectionMatrix * viewMatrix * wp;
+  gl_Position = clip;
 }`;
 
 export const monoFrag = /* glsl */ `
 varying vec3 vWorldPos; varying vec3 vNormalW; varying float vDisp; varying float vForm;
+varying vec3 vLocalPos; varying vec3 vNormalL; varying vec2 vVel;
 uniform sampler2D uDye; uniform vec2 uRes; uniform float uRefl; uniform float uRefr; uniform float uBloom; uniform float uTime;
+uniform float uLiquid; uniform float uScrollDir;
+${noiseGLSL}
+${erosionGLSL}
 ${envGLSL}
 void main(){
+  float solid = 1.0;
+  float meniscus = 0.0;
+  if (uLiquid > 0.001) {
+    float E = erosionField(vLocalPos, normalize(vNormalL), vVel, uScrollDir, uTime);
+    float thr = uLiquid * 1.24 - 0.12;
+    solid = smoothstep(thr - 0.11, thr + 0.11, E);
+    if (solid < 0.02) discard;
+    meniscus = smoothstep(0.02, 0.28, solid) * (1.0 - smoothstep(0.28, 0.65, solid));
+  }
+
   vec3 N = normalize(vNormalW);
   if (!gl_FrontFacing) N = -N;
   float aa = clamp(length(fwidth(N)) * 1.5, 0.0, 0.35);
@@ -256,28 +354,31 @@ void main(){
   float ndv = clamp(dot(N, V), 0.0, 1.0);
   vec3 R = reflect(-V, N);
 
-  vec3 baseTint = vec3(0.03, 0.07, 0.16);
+  vec3 baseTint = vec3(0.04, 0.095, 0.22);
   vec3 satin = studioEnv(normalize(R + vec3(0.0, 0.22, 0.0)));
   vec3 clear = studioEnv(R);
-  float F = 0.54 + 0.46 * pow(1.0 - ndv, 4.2);
-  vec3 metal = baseTint + (satin * 0.55 + clear * 1.25 * (1.0 - aa)) * F * vec3(0.78, 0.88, 1.0) * uRefl;
+  float F = 0.56 + 0.44 * pow(1.0 - ndv, 4.0);
+  vec3 metal = baseTint + (satin * 0.58 + clear * 1.32 * (1.0 - aa)) * F * vec3(0.80, 0.90, 1.0) * uRefl;
 
   vec2 suv = gl_FragCoord.xy / uRes;
   vec3 seen = texture2D(uDye, suv + N.xy * 0.04 * uRefr).rgb;
-  // Long studio strip reflected across the brushed face, with a cool falloff.
   float band = dot(R, vec3(0.10, 0.19, 0.0)) + dot(vWorldPos.xy, vec2(-0.063, 0.195)) + 0.10 + 0.13*sin(uTime*0.24);
   float strip = exp(-band*band*85.0) + 0.65*exp(-abs(band-0.05)*65.0);
-  metal += vec3(0.14,0.29,0.49) * strip * (1.0-aa) * uRefl * uLightPower;
+  metal += vec3(0.16,0.34,0.56) * strip * (1.0-aa) * uRefl * uLightPower;
   metal += seen * vec3(0.5, 0.9, 1.4) * 0.45 * pow(1.0 - ndv, 1.5) * uRefr;
 
   vec3 irid = 0.5 + 0.5 * cos(6.2831 * (vec3(0.55, 0.65, 0.8) + ndv * 0.9 + vDisp * 2.0));
   metal += irid * vec3(0.05, 0.12, 0.2) * (1.0 - ndv) * 0.55;
-
-  metal += vec3(0.16, 0.78, 1.0) * pow(1.0 - ndv, 3.6) * 0.36 * (1.0 - aa * 0.5);
+  metal += vec3(0.18, 0.82, 1.0) * pow(1.0 - ndv, 3.4) * 0.42 * (1.0 - aa * 0.5);
   metal += vec3(0.1, 0.5, 1.0) * (1.0 - vForm) * 0.25;
   metal += vec3(0.0, 0.4, 1.0) * uBloom * 0.03 * pow(1.0 - ndv, 2.0);
 
+  // Transition metallic titanium into refractive midnight-blue water along the eroding shoreline
+  vec3 waterEdge = vec3(0.012, 0.058, 0.15) + seen * vec3(0.12, 0.55, 0.85) + vec3(0.24, 0.88, 1.0) * pow(1.0 - ndv, 2.2) * 0.38;
+  metal = mix(metal, waterEdge, meniscus * 0.88);
+
   metal = metal / (1.0 + metal * 0.35);
   metal *= mix(0.18, 1.0, smoothstep(0.0, 0.78, vForm));
-  gl_FragColor = vec4(metal, 1.0);
+  float alpha = uLiquid <= 0.001 ? 1.0 : smoothstep(0.02, 0.22, solid);
+  gl_FragColor = vec4(metal, alpha);
 }`;
