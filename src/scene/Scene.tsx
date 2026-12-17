@@ -62,7 +62,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     py: new Spring(0, 0, MOTION.monogram.ptrK, MOTION.monogram.ptrC),
     inspect: new Spring(0, 0, 66, 16),
     wave: new Spring(),
-    current: { previous: 0, hold: 0, peak: 0, dir: 1, prevAbsorb: 0, inkTimer: 0, cueAt: -10, peaked: false },
+    current: { previous: 0, hold: 0, peak: 0, dir: 1, prevAbsorb: 0, inkTimer: 0, cueAt: -10, peaked: false, autoYaw: 0, lastReset: 0 },
     night: new Spring(0, 0, 12, 7),
     force: new Spring(0, 0, MOTION.monogram.forceK, MOTION.monogram.forceC),
     subdued: new Spring(subdued ? 1 : 0, subdued ? 1 : 0, 28, 11),
@@ -237,13 +237,19 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
       g.scale.setScalar(viewHeight * height / gh * (1 + (1 - introE) * 0.2));
     }
 
-    const rotPhase = (t * Math.PI * 2) / MOTION.ambient.rotationPeriodSec;
-    const scrollSpinY = pS * Math.PI * 2 * P.ocean.turns;
+    const drag = state.sculpture;
+    if (drag.resetTick !== springs.current.lastReset) {
+      springs.current.lastReset = drag.resetTick;
+      springs.current.autoYaw = 0;
+    }
+    const lastLiquid = springs.current.prevAbsorb;
+    if (!drag.active && !subdued && !state.reduced && !document.hidden && lastLiquid < 0.85 && intro > 0.65) {
+      springs.current.autoYaw += P.ocean.autoSpinRate * dt;
+    }
     springs.night.target = state.night ? 1 : 0;
     const night = springs.night.step(dt);
-    springs.ry.target = scrollSpinY + (ptr.x - 0.5) * 0.48 * move + Math.sin(rotPhase) * 0.08;
-    springs.rx.target = -(ptr.y - 0.5) * 0.30 * move + Math.cos(rotPhase * 0.85) * 0.05;
-    const drag = state.sculpture;
+    springs.ry.target = springs.current.autoYaw + (ptr.x - 0.5) * 0.42 * move;
+    springs.rx.target = -(ptr.y - 0.5) * 0.26 * move + Math.sin(t * 0.42) * P.ocean.breatheAmp;
     if (!drag.active) {
       drag.vx *= Math.exp(-P.ocean.inertia * dt); drag.vy *= Math.exp(-P.ocean.inertia * dt);
       drag.yaw = (drag.yaw + drag.vx * dt) * Math.exp(-P.ocean.returnRate * dt);
@@ -446,7 +452,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     mu.uRefr.value = P.look.refraction;
     mu.uBloom.value = P.look.bloom * (1 - sub * 0.35);
     mu.uLightAngle.value = lightAngle;
-    mu.uLightPower.value = lightPower * (1 + 0.08 * Math.sin(scrollSpinY + t * 0.32));
+    mu.uLightPower.value = lightPower * (1 + 0.08 * Math.sin(springs.current.autoYaw + t * 0.32));
     (mu.uAccent.value as THREE.Color).copy(accent);
 
     const meshVis = intro > 0.21 && absorption < 0.965;
@@ -471,6 +477,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
       window.__MZ__ = {
         fps: state.fps, frameMs: state.frameMs, tier: state.tier, dpr: gl.getPixelRatio(),
         form, intro, liquid: absorption, absorption, meshVisible: meshVis, absorptionPhase,
+        autoSpinRate: P.ocean.autoSpinRate, autoYaw: springs.current.autoYaw,
         rotationY: g.rotation.y, rotationX: g.rotation.x,
         sculpture: { x: g.position.x, y: g.position.y, z: g.position.z, width: drag.width, height: drag.height, left: drag.left, top: drag.top, held: drag.active },
         scrollSmooth: pS, drawCalls: gl.info.render.calls, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures,

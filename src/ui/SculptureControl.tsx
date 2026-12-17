@@ -73,7 +73,7 @@ export default function SculptureControl() {
       const d = state.sculpture;
       if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "Escape"].includes(e.key)) return;
       e.preventDefault();
-      if (e.key === "Home" || e.key === "Escape") { d.vx = d.vy = 0; d.yaw = d.pitch = 0; }
+      if (e.key === "Home" || e.key === "Escape") { d.vx = d.vy = 0; d.yaw = d.pitch = 0; d.resetTick++; }
       else if (e.key === "ArrowLeft" || e.key === "ArrowRight") d.yaw += (e.key === "ArrowRight" ? 1 : -1) * 0.35;
       else d.pitch = Math.max(-params.ocean.tiltLimit, Math.min(params.ocean.tiltLimit, d.pitch + (e.key === "ArrowDown" ? 0.15 : -0.15)));
     }}>

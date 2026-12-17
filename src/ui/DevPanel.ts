@@ -27,7 +27,7 @@ export function mountDevPanel(): () => void {
   l.add(params.look, "refraction", 0, 3, 0.01);
   l.add(params.look, "bloom", 0, 2, 0.01);
   const g = gui.addFolder("Geometry / camera / time");
-  g.add(params.ocean, "turns", 1, 1.5, 0.01);
+  g.add(params.ocean, "autoSpinRate", 0, 0.15, 0.005).name("idle spin (rad/s)");
   g.add(params.ocean, "caustics", 0, 0.8, 0.01);
   g.add(params.ocean, "waveAttack", 2, 20, 0.2).name("absorb attack");
   g.add(params.ocean, "waveRelease", 1, 12, 0.2).name("reconstruct rate");
