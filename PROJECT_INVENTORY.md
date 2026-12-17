@@ -241,24 +241,9 @@
 - **Available visual assets**: `assets/system-panel.svg`, `assets/profile-mark.png`.
 - **Public presentation appropriate?**: **Yes** (Archive entry).
 
-### 14. AI Operating System (Architectural Concept)
-- **Alternative names / versions**: Ambient AI Workspace Layer
-- **Category**: Artificial Intelligence · Concepts
-- **Classification**: `Concept`
-- **Problem addressed**: Explores how voice-first Dynamic Island interfaces (XERO), local/cloud LLM routing, and sandboxed desktop tool execution could unify into an ambient workspace overlay.
-- **Actual functionality**: Conceptual systems architecture connecting existing components (`XERO` Dynamic Island + local LLM gateway + deterministic tool dispatch). **No standalone OS kernel or shipped product exists.**
-- **Technology stack**: Conceptual systems design (referencing React/Electron IPC, Ollama/Gemini routing, audio pipelines).
-- **Architecture**: Exploratory multi-layer spec only.
-- **My contribution**: Systems concept and interface exploration.
-- **Repository link**: None (Concept — documented alongside `Xero`).
-- **Live demo / release**: None.
-- **Testing evidence**: None (Concept).
-- **Measured results**: None.
-- **Known limitations**: Strictly an architectural concept—no working operating system implementation exists.
-- **Available visual assets**: Represented conceptually inside Portfolio Archive.
-- **Public presentation appropriate?**: **Yes** (Under `Concepts` filter, strictly labeled `Concept`).
+### 14. XERO OS (In Active Development)
 
----
+Owner-confirmed offline-first AI operating system environment. Replaces the former AI Operating System concept. All architecture and capabilities are planned. Separate from XERO. No published build, metrics or screenshots claimed. See src/data/projects.ts.
 
 ## B. Local Workspaces — Private / Unpublished (`Private — Not for Publication`)
 

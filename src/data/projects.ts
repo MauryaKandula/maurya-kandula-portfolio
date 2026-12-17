@@ -290,22 +290,27 @@ export const projects: ProjectEntry[] = [
     hasCaseStudy: false,
   },
   {
-    slug: "ai-operating-system",
-    name: "AI Operating System",
-    subtitle: "Ambient Voice-First Workspace Architecture (Concept)",
-    status: "Concept",
-    categories: ["Artificial Intelligence", "Concepts"],
+    slug: "xero-os",
+    name: "XERO OS",
+    subtitle: "Beyond applications. Intelligence at the operating system level.",
+    status: "In Active Development",
+    categories: ["Artificial Intelligence", "Desktop", "Automation"],
     featured: false,
     previewKind: "ai-os",
-    summary:
-      "Exploratory systems concept unifying XERO's Dynamic Island voice bar, local/cloud model routing, and sandboxed desktop tool execution into a cohesive ambient workspace layer.",
-    problem:
-      "Investigate how voice, local models, and structured tool calls can coexist without replacing deterministic OS file/window control.",
-    stack: ["Conceptual Architecture", "Voice & Local LLM Routing", "Sandboxed Tool Specs"],
-    limitationNote: "Strictly an architectural concept; no standalone operating system kernel or shipped OS build exists.",
+    summary: "An offline-first, AI-native operating system environment designed to integrate natural-language interaction, intelligent automation and contextual assistance directly into personal computing.",
+    problem: "How can local AI act across a desktop under explicit user permissions?",
+    stack: ["Linux", "Debian", "KDE", "Qt", "Python", "Rust", "Ollama", "llama.cpp", "SQLite", "FAISS", "D-Bus", "Polkit", "systemd"],
+    limitationNote: "Planned architecture and capabilities only. No public build or confirmed feature list yet.",
     hasCaseStudy: false,
   },
 ];
+
+export const xeroOS = projects.find(p => p.slug === "xero-os")!;
+export const osPlan = [
+  ["Desktop", "Linux kernel, Debian-based distribution and KDE/Qt desktop. Planned natural-language system control, voice interaction and a bootable distribution."],
+  ["Local intelligence", "Ollama or llama.cpp for local inference, SQLite and FAISS for semantic memory. Planned local assistant, semantic file management and autonomous workflows."],
+  ["System services", "Python and Rust services with D-Bus, Polkit and systemd. Planned permission-controlled AI agents, predictive resource management, system diagnostics and security monitoring."],
+] as const;
 
 export const skillGroups: SkillGroup[] = [
   {

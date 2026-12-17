@@ -9,6 +9,7 @@ import { withBase } from "@/lib/siteConfig";
 import { attachOceanPath } from "@/engine/oceanPath";
 import { Encounter, useDescent } from "./Descent";
 import Chapters from "./Chapters";
+import Flagships from "./Flagships";
 import Frontier from "./Frontier";
 import GitHubFeed from "./GitHubFeed";
 import MagneticLink from "./MagneticLink";
@@ -138,6 +139,7 @@ export default function HomeView() {
           <MagneticLink href="/projects" cursor="All">Browse All {projects.length} Projects →</MagneticLink>
         </div>
 
+        <Flagships />
         <div className="exhibition-list">
           {featured.map((p, idx) => (
             <article key={p.slug} className={`exhibit-card reveal ${idx % 2 === 1 ? "is-flipped" : ""}${[2, 3, 6, 7].includes(idx) ? " is-paired" : ""}`}>

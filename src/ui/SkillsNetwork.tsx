@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { xeroOS } from "@/data/projects";
 import Link from "next/link";
 import { SKILL_CATEGORIES, skillNetwork, type SkillCategory } from "@/data/skills";
 
@@ -83,6 +84,7 @@ export default function SkillsNetwork() {
               <span className="mono muted-tag">{activeNode.category}</span>
             </div>
             <h3>{activeNode.name}</h3>
+            {xeroOS.stack.includes(activeNode.name) && <Link className="btn" href="/#xero-os">Planned for XERO OS ↗</Link>}
             <p className="sknet-how">{activeNode.howUsed}</p>
 
             <div className="sknet-proof-block">

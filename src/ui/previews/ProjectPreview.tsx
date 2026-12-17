@@ -57,8 +57,8 @@ export default function ProjectPreview({ kind }: { kind: PreviewKind }) {
     case "ai-os":
       return (
         <div className="pv-shell">
-          <div className="pv-bar"><span className="pv-tag">CONCEPTUAL ARCHITECTURE</span><span className="pv-badge-muted">Concept Only</span></div>
-          <p className="pv-caption">Exploratory design exploring how XERO&apos;s Dynamic Island voice bar and local/cloud tool routing could form an ambient desktop layer (no OS kernel implemented).</p>
+          <div className="pv-bar"><span className="pv-tag">CONCEPTUAL ARCHITECTURE</span><span className="pv-badge-muted">Planned</span></div>
+          <p className="pv-caption">Linux / Debian → KDE / Qt → permission-controlled local AI services. Separate from the XERO desktop companion.</p>
         </div>
       );
   }

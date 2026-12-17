@@ -159,8 +159,7 @@ export default function MoreToCome() {
         </div>
         <h3 id="more-to-come-h">THE NEXT BUILD IS ALREADY TAKING SHAPE.</h3>
         <p className="lede">
-          This portfolio is a living record of my work. New systems, experiments, applications and ideas will continue to
-          appear here as I explore, build and improve.
+          Current flagship · XERO OS. I’m developing an offline-first operating system environment, separate from the XERO AI companion.
         </p>
         <div className="exhibit-actions">
           <MagneticLink primary href={identity.github} target="_blank" rel="noreferrer" cursor="GitHub">

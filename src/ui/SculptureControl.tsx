@@ -21,7 +21,7 @@ export default function SculptureControl() {
     };
     const down = (e: PointerEvent) => {
       if (e.button !== 0 || id >= 0 || state.intro < 0.96 || !(e.target instanceof Element)
-        || e.target.closest("a,button,input,select,textarea,dialog,[role=button],.pv-shell,.ask-root,.mobile-drawer")
+        || e.target.closest("a,button,input,select,textarea,dialog,[role=button],.pv-shell,.ask-root,.mobile-drawer,.flagships")
         || !d.hit?.(e.clientX, e.clientY)) return;
       if (e.pointerType !== "touch") e.preventDefault();
       id = e.pointerId; x = e.clientX; y = e.clientY; stamp = e.timeStamp;

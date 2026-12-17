@@ -26,7 +26,7 @@ export const defaults = {
     bloom: 0.38,
   },
   geometry: { deformation: 0.40, inspectTurn: 1.42 },
-  ocean: { turns: 1.27, dragGain: 0.009, tiltLimit: 0.55, inertia: 5.4, returnRate: 0.55, caustics: 0.34,
+  ocean: { waveSpeed: 2.6, waveStrength: 0.92, turns: 1.27, dragGain: 0.009, tiltLimit: 0.55, inertia: 5.4, returnRate: 0.55, caustics: 0.34,
     path: [
       { id: 'surface', x: 0.74, y: 0.50, height: 0.43, z: 0 },
       { id: 'descent', x: 0.72, y: 0.48, height: 0.37, z: -0.5 },

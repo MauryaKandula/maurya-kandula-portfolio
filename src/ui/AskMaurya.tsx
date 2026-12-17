@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { identity, projects } from "@/content";
+import { xeroOS } from "@/data/projects";
 import { skillNetwork } from "@/data/skills";
 import { withBase } from "@/lib/siteConfig";
 
@@ -22,8 +23,12 @@ const SUGGESTED_QUESTIONS = [
 function answerQuery(raw: string): Omit<GuideReply, "role"> {
   const q = raw.toLowerCase().trim();
 
+  if (/xero[ -]?os\b|current (flagship|project)|operating system/.test(q)) return {
+    text: [xeroOS.name, xeroOS.status, xeroOS.summary, xeroOS.limitationNote].join(" · "),
+    links: [{ label: "Planned architecture", href: "/#xero-os" }, { label: "XERO companion", href: "/work/xero" }],
+  };
   // Direct project lookup
-  const named = projects.filter(p => [p.name.toLowerCase(), p.slug.replace(/-/g, " "), p.slug]
+  const named = projects.filter(p => p !== xeroOS && [p.name.toLowerCase(), p.slug.replace(/-/g, " "), p.slug]
     .some(term => term.length > 2 && q.includes(term)));
   if (named.length > 1) {
     return {

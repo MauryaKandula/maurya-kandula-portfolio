@@ -26,7 +26,9 @@ test.describe("portfolio multi-route verification", () => {
 
     await page.getByRole("button", { name: "Clear filters" }).click();
     await page.getByRole("button", { name: /Concepts/ }).click();
-    await expect(page.getByText("AI Operating System")).toBeVisible();
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await page.getByLabel("Filter by project status").selectOption("In Active Development");
+    await expect(page.getByRole("heading", { name: "XERO OS", exact: true })).toBeVisible();
     await page.screenshot({ path: "screenshots/12-projects-archive.png" });
   });
 

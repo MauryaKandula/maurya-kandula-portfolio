@@ -42,6 +42,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     px: new Spring(0, 0, MOTION.monogram.ptrK, MOTION.monogram.ptrC),
     py: new Spring(0, 0, MOTION.monogram.ptrK, MOTION.monogram.ptrC),
     inspect: new Spring(0, 0, 66, 16),
+    wave: new Spring(0, 0, 55, 15),
     night: new Spring(0, 0, 12, 7),
     force: new Spring(0, 0, MOTION.monogram.forceK, MOTION.monogram.forceC),
     subdued: new Spring(subdued ? 1 : 0, subdued ? 1 : 0, 28, 11),
@@ -62,7 +63,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
   const monoMat = useMemo(() => new THREE.ShaderMaterial({
     vertexShader: monoVert, fragmentShader: monoFrag,
     uniforms: {
-      uTime: { value: 0 }, uForm: { value: 0 }, uDeform: { value: 1 }, uScroll: { value: 0 },
+      uTime: { value: 0 }, uLiquid: { value: 0 }, uForm: { value: 0 }, uDeform: { value: 1 }, uScroll: { value: 0 },
       uPointer: { value: new THREE.Vector3() }, uPointerForce: { value: 0 }, uClick: { value: new THREE.Vector3(0, 0, -1) }, uRipple: { value: 1 },
       uDye: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uRefl: { value: 1 }, uRefr: { value: 1 }, uBloom: { value: 0.6 },
       uLightAngle: { value: 0 }, uLightPower: { value: 1 }, uAccent: { value: new THREE.Color(0.0, 0.75, 1.0) },
@@ -295,6 +296,8 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     bu.uScroll.value = pS; bu.uMono.value.set(projX, projY); bu.uLightAngle.value = lightAngle; bu.uLightPower.value = lightPower;
 
     const mu = monoMat.uniforms;
+    springs.wave.target = subdued || drag.active || state.reduced ? 0 : smooth(Math.min(1, Math.abs(sv) / P.ocean.waveSpeed)) * P.ocean.waveStrength;
+    mu.uLiquid.value = state.reduced ? 0 : springs.wave.step(dt);
     mu.uTime.value = t * (11.5 / MOTION.ambient.deformationCycleSec) / Math.max(0.25, P.animation.duration); mu.uForm.value = form; mu.uDeform.value = P.geometry.deformation; mu.uScroll.value = pS;
     (mu.uPointer.value as THREE.Vector3).set(springs.px.step(dt), springs.py.step(dt), 0);
     mu.uPointerForce.value = force;
@@ -310,7 +313,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     if (Math.abs(gl.getPixelRatio() - want) > 0.01) setDpr(want);
     s.resize(tierRef.current.sim, tierRef.current.dye, aspect);
     if (!state.reduced) qc.current?.push(dt * 1000);
-    if (typeof window !== "undefined") window.__MZ__ = { fps: state.fps, frameMs: state.frameMs, tier: state.tier, dpr: gl.getPixelRatio(), form, intro, rotationY: g.rotation.y, rotationX: g.rotation.x, sculpture: { x: g.position.x, y: g.position.y, z: g.position.z, width: drag.width, height: drag.height, left: drag.left, top: drag.top, held: drag.active }, scrollSmooth: pS, drawCalls: gl.info.render.calls, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, simRes: [s.velocity.w, s.velocity.h], dyeRes: [s.dye.w, s.dye.h] };
+    if (typeof window !== "undefined") window.__MZ__ = { fps: state.fps, frameMs: state.frameMs, tier: state.tier, dpr: gl.getPixelRatio(), form, intro, liquid: mu.uLiquid.value, rotationY: g.rotation.y, rotationX: g.rotation.x, sculpture: { x: g.position.x, y: g.position.y, z: g.position.z, width: drag.width, height: drag.height, left: drag.left, top: drag.top, held: drag.active }, scrollSmooth: pS, drawCalls: gl.info.render.calls, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, simRes: [s.velocity.w, s.velocity.h], dyeRes: [s.dye.w, s.dye.h] };
   });
 
   return (

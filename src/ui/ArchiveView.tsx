@@ -9,6 +9,7 @@ import ProjectPreview from "./previews/ProjectPreview";
 
 const STATUS_OPTIONS: ("All" | ProjectStatus)[] = [
   "All",
+  "In Active Development",
   "Released",
   "Deployed",
   "Working Prototype",
@@ -20,6 +21,7 @@ const STATUS_OPTIONS: ("All" | ProjectStatus)[] = [
 
 const TECH_OPTIONS = [
   "All",
+  "Linux", "Rust", "FAISS", "Ollama", "Qt",
   "TypeScript",
   "Python",
   "React",
@@ -62,7 +64,7 @@ function ArchiveContent() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const tf = techFilter.toLowerCase();
-    return projects.filter((p) => {
+    return [...projects].sort((a,b) => Number(b.slug === "xero-os") - Number(a.slug === "xero-os")).filter((p) => {
       if (category !== "All" && !p.categories.includes(category)) return false;
       if (statusFilter !== "All" && p.status !== statusFilter) return false;
       if (techFilter !== "All" && !p.stack.some((s) => s.toLowerCase().includes(tf))) return false;
@@ -185,6 +187,7 @@ function ArchiveContent() {
                   {p.metricsSummary && <p className="exhibit-metric mono">{p.metricsSummary}</p>}
                   <p className="exhibit-limit">{p.limitationNote}</p>
 
+                  {p.slug === "xero-os" && <Link href="/#xero-os" className="btn">Explore planned architecture ↗</Link>}
                   <div className="stack-row">
                     {p.stack.map((tech) => (
                       <span key={tech} className="stack-chip">{tech}</span>

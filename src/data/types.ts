@@ -16,6 +16,7 @@ export const ARCHIVE_CATEGORIES = [
 export type ArchiveCategory = (typeof ARCHIVE_CATEGORIES)[number];
 
 export type ProjectStatus =
+  | "In Active Development"
   | "Released"
   | "Deployed"
   | "Working Prototype"

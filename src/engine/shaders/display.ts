@@ -176,7 +176,7 @@ void main(){
 
 /** Liquid-titanium MK: smooth beveled mesh; analytic surface-gradient normals keep bevels crisp while faces ripple. */
 export const monoVert = /* glsl */ `
-uniform float uTime; uniform float uForm; uniform float uDeform; uniform float uScroll;
+uniform float uLiquid; uniform float uTime; uniform float uForm; uniform float uDeform; uniform float uScroll;
 uniform vec3 uPointer; uniform float uPointerForce; uniform vec3 uClick; uniform float uRipple;
 varying vec3 vWorldPos; varying vec3 vNormalW; varying float vDisp; varying float vForm;
 ${noiseGLSL}
@@ -221,7 +221,21 @@ void main(){
   float d2 = dispField(position + bt * eps, n0, t);
   vec3 nn = normalize(n0 - (tg * (d1 - d0) + bt * (d2 - d0)) / eps);
   vDisp = d0; vForm = t;
-  vec4 wp = modelMatrix * vec4(P + n0 * d0, 1.0);
+  P += n0 * d0;
+  if (uLiquid > 0.001) {
+    float k = uLiquid * t;
+    float phase = P.x * 3.1 - uTime * 2.2 + P.z * 0.7;
+    float slope = k * 0.38 * cos(phase);
+    float sy = 1.0 - 0.88*k;
+    float sx = 1.0 + 0.22*k;
+    P.y = P.y * sy + k * (0.38*sin(phase) + 0.12*P.x);
+    P.x *= sx;
+    nn.y /= sy;
+    nn.x = (nn.x - nn.y * (3.1*slope + 0.12*k)) / sx;
+    nn.z -= nn.y * 0.7*slope;
+    nn = normalize(nn);
+  }
+  vec4 wp = modelMatrix * vec4(P, 1.0);
   vWorldPos = wp.xyz;
   vNormalW = normalize(mat3(modelMatrix) * nn);
   gl_Position = projectionMatrix * viewMatrix * wp;
