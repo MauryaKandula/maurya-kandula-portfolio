@@ -1,17 +1,14 @@
-# MAURYA / ZERO — Design System (V6 Final Production)
+# MAURYA / ZERO — Design System (V12 ABYSS INFINITY)
 
-Design reference: Stitch project `12660486894044069897` (`NEON // BLUE`, Direction D / D2 NEURAL FLUID, plus D2 case study hierarchy). Stitch guides spacing, typographic scale, recruiter clarity, and mobile ergonomics while custom WebGL shaders exceed static prototypes.
+Design reference: Stitch project `12660486894044069897` (`NEON // BLUE`, Direction D / D2 NEURAL FLUID, plus D2 case study hierarchy), evolved into **ABYSS INFINITY** — an underwater engineering universe pairing midnight-blue volumetric ocean depth with liquid-titanium precision.
 
 ## Palette & Typography
-- Surfaces: Obsidian `#020617`, Midnight `#0A1124`, Panel `#151B2D`, Hairline `#2A3043`
-- Accents: Electric Blue `#008CFF`, Ice Cyan `#00E5FF` / `#BAF3FF`, Text `#EEF0FF`, Muted `#A5AAC2`
-- Typefaces: `Space Grotesk` (display & editorial UI) + `JetBrains Mono` (status pills, benchmarks, metadata)
-- Headline discipline: `.tl` and `.split-word` enforce `white-space: nowrap` with responsive clamps (`clamp(2.15rem, 5.9vw, 6.8rem)` desktop/ultrawide, `clamp(1.85rem, 8.9vw, 3.6rem)` mobile) so `ENGINEERING`, `THE`, and `UNEXPECTED.` never break mid-word or collide with the 3D `MK` sculpture across `390px`–`2560px+` viewports.
+- Surfaces: Abyss Black `#01040C` / `#020616`, Midnight Ocean `#020B1D`, Deep Water `#031A38`, Hairline `#2A3043`
+- Accents: Electric Blue `#007CFF` / `#008CFF`, Bioluminescence `#00E5FF`, Ice Highlights `#C7F4FF` / `#BAF3FF`, Liquid Titanium `#8AACD5`, Primary Text `#F2F8FF`
+- Typefaces: `Space Grotesk` (monumental display & editorial UI) + `JetBrains Mono` (layer badges, telemetry, metadata)
+- Monumental Hero Hierarchy: `MAURYA KANDULA` is the unmistakable primary `<h1>` (`clamp(3.0rem, 8.1vw, 8.2rem)` desktop, `clamp(2.45rem, 12.2vw, 4.4rem)` mobile, `white-space: nowrap` per `.tl` line), paired with `ENGINEERING THE UNEXPECTED.` beneath and two restrained primary actions (`Explore Work`, `Resume`) plus quiet inline `Hiring Centre ↗` and `GitHub ↗` links.
 
-## 3D Identity & Central Motion Pacing (`src/engine/motionConfig.ts`)
-- **Restored 360° 3D MK Scroll Rotation**: The centered liquid-metal `MK` sculpture (`Z = 0.78` capsule depth) rotates progressively through a complete `2π` (`360°`) revolution around its central vertical Y-axis as the visitor scrolls downward and reverses naturally on upward scroll, revealing side profiles, rear geometry, and reflections, while maintaining independent pointer-reactive tilting (`rotK: 36, rotC: 12`).
-- **Cinematic Timings**: `2.1s` skippable session-once entrance, `1.15s` hero typography (`95ms` stagger), `1.0s` project reveals, `0.85s` route transitions, `260ms` magnetic buttons, `115ms` cursor smoothing, `34s` ambient rotation cycle, `11.5s` organic surface deformation.
-- **Signature "More to Come" Stage**: Partially formed liquid-metal spline core with 72 assembling procedural particles, pointer-reactive deformation, and a subtle development pulse indicator (no fake countdowns or percentages).
-
-## Dual Mode Parity & Interactive Guides
-- **Cinematic Mode** & **Engineer Mode** deliver identical factual content across `/`, `/projects`, `/work/[slug]`, `/lab`, `/hire`, and `/resume`, plus the floating **Ask Maurya** automated portfolio guide (`Automated Portfolio Guide · Verified Local Knowledge`).
+## 3D Identity & True Fluid Absorption (`src/engine/motionConfig.ts`)
+- **360° 3D MK Scroll Rotation**: The centered liquid-titanium `MK` sculpture (`beveled ExtrudeGeometry`, smooth welded normals) rotates progressively through a complete `2π` (`360°`, `turns: 1.0`) revolution around its vertical Y-axis across the page and returns cleanly front-facing at `#contact` (Final Signal), while preserving independent pointer-reactive tilting and hold-and-rotate inspection.
+- **True GPU MK Fluid Absorption & Reconstruction**: Scrolling triggers coherent edge-first erosion (`erosionField`) synced between an offscreen `mkMask` silhouette target and `monoFrag`, injecting tangential shear momentum and a transported midnight-blue concentration field (`FluidSim.ink`) into the live Navier-Stokes solver before hiding the mesh (`absorption >= 0.965`). Stopping scroll converges local fluid currents and reconstructs the exact original titanium `MK`.
+- **8-Chapter Journey & Mobile Art Direction**: Surface (`#surface`), Descent (`#descent`), XERO OS interactive flagship (`#xero-os` at `~1003px` on mobile, `<1650px` on desktop), Discovery horizontal exhibition (`#work` + `MoreToCome`), Engineering Depth (`#current` + `#skills`), Engineering Lab & Frontier (`#lab-preview` + `#frontier`), Identity (`#about` + `#github`), and Final Signal (`#contact`). Dedicated mobile snap rails keep `390×844` height at `11,441px` (51.6% reduction from `23,625px`) with zero horizontal overflow (`320px`–`2560px`) and non-overlapping `Ask Maurya` controls.

@@ -106,13 +106,13 @@
 @media (max-width: 960px) {
   .depth { display: none; }
   .inspection { top: calc(min(80px,18svh) + min(54vw,26svh) - 1.75rem); left: 50%; }
-  .frontier { grid-template-columns: minmax(0, 1fr); }
+  .frontier { grid-template-columns: minmax(0, 1fr); padding: 1.1rem var(--pad); }
   .concepts { display: flex; flex-wrap: wrap; }
-  .concepts button { width: 33.333%; padding-block: 1rem; }
+  .concepts button { width: 33.333%; padding-block: .75rem; }
   .concepts button b { font-size: clamp(.95rem, 4.2vw, 1.55rem); }
   .concepts button span { display: none; }
-  .concepts p { flex-basis: 100%; margin-bottom: 1rem; }
-  .console-glass { min-height: 0; }
+  .concepts p { flex-basis: 100%; margin-bottom: .7rem; }
+  .console-glass { min-height: 0; padding: .9rem; gap: .6rem; }
   .entry { position: fixed; }
   #frontier h2 span { display: block; margin-top: .75rem; font-size: .87rem; }
 }

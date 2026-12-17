@@ -70,9 +70,12 @@ export default function HomeView() {
           <div className="hero-content">
             <h1 tabIndex={-1} id="hero-title" ref={title}>
               <span className="tagline" aria-label={identity.name}>
-                {nameWords.map((w) => (
-                  <span className="tl" key={w}>
-                    <SplitText text={w} />
+                {nameWords.map((w, idx) => (
+                  <span key={w}>
+                    {idx > 0 ? " " : null}
+                    <span className="tl">
+                      <SplitText text={w} />
+                    </span>
                   </span>
                 ))}
               </span>

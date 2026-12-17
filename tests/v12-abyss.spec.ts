@@ -95,7 +95,9 @@ test.describe("V12 ABYSS INFINITY — MK absorption, XERO OS, horizontal exhibit
     // Focused mobile checks at 390x844
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    await page.waitForTimeout(1400);
+    const skip = page.getByRole("button", { name: "Skip intro", exact: true });
+    if (await skip.isVisible().catch(() => false)) await skip.click();
+    await page.waitForTimeout(800);
     const mobileMetrics = await page.evaluate(() => {
       const totalH = document.documentElement.scrollHeight;
       const xeroTop = (document.getElementById("xero-os")?.getBoundingClientRect().top ?? 9999) + window.scrollY;
