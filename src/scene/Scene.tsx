@@ -25,12 +25,15 @@ declare global { interface Window { __MZ__?: Record<string, unknown> } }
 
 export default function Scene({ onFail, subdued = false }: { onFail: (why: string) => void; subdued?: boolean }) {
   const gl = useThree((r) => r.gl);
+  const cameraRef = useRef<THREE.Camera | null>(null);
   const advance = useThree((r) => r.advance);
   const setDpr = useThree((r) => r.setDpr);
   const sim = useRef<FluidSim | null>(null);
   const qc = useRef<QualityController | null>(null);
   const tierRef = useRef<Tier>(TIERS.high);
   const group = useRef<THREE.Group>(null);
+  const mesh = useRef<THREE.Mesh>(null);
+  const spatial = useMemo(() => ({ ray: new THREE.Raycaster(), pointer: new THREE.Vector2(), box: new THREE.Box3(), point: new THREE.Vector3(), rayPoint: new THREE.Vector3() }), []);
   const frozen = useRef(0);
   const prevPtr = useRef({ x: 0.5, y: 0.5 });
   const [springs] = useState(() => ({
@@ -52,7 +55,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     vertexShader: compositeVert, fragmentShader: compositeFrag, depthTest: false, depthWrite: false,
     uniforms: {
       uDye: { value: null }, uVel: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uDyeTexel: { value: new THREE.Vector2(0.001, 0.001) },
-      uTime: { value: 0 }, uBloom: { value: 0.6 }, uRefr: { value: 1 }, uRefl: { value: 1 }, uScroll: { value: 0 }, uDive: { value: 1 }, uScatter: { value: 1 }, uSediment: { value: 0 }, uBackdrop: { value: 1 }, uWave: { value: 1 }, uMono: { value: new THREE.Vector2(0.7, 0.5) },
+      uTime: { value: 0 }, uBloom: { value: 0.6 }, uRefr: { value: 1 }, uRefl: { value: 1 }, uScroll: { value: 0 }, uDive: { value: 1 }, uScatter: { value: 1 }, uSediment: { value: 0 }, uCaustic: { value: 0 }, uBackdrop: { value: 1 }, uWave: { value: 1 }, uMono: { value: new THREE.Vector2(0.7, 0.5) },
       uLightAngle: { value: 0 }, uLightPower: { value: 1 }, uAccent: { value: new THREE.Color(0.0, 0.75, 1.0) },
     },
   }), []);
@@ -81,6 +84,16 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
   useEffect(() => {
     if (reduced) frozen.current = 6;
   }, [viewportSize, reduced, subdued]);
+
+  useEffect(() => {
+    state.sculpture.hit = (x, y) => {
+      if (!mesh.current || subdued) return false;
+      spatial.pointer.set(x / window.innerWidth * 2 - 1, 1 - y / window.innerHeight * 2);
+      spatial.ray.setFromCamera(spatial.pointer, cameraRef.current!);
+      return spatial.ray.intersectObject(mesh.current, false).length > 0;
+    };
+    return () => { state.sculpture.hit = null; };
+  }, [spatial, subdued]);
 
   // simulation lifecycle
   useEffect(() => {
@@ -117,6 +130,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
   useFrame(({ camera, size }) => {
     const s = sim.current;
     if (!s) return;
+    cameraRef.current = camera;
     const dt = clock.dt;
     const t = clock.t;
     const P = params;
@@ -208,15 +222,48 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
       -away * 2.1,
     );
 
+    if (!subdued && !state.reduced) {
+      const o = state.ocean;
+      const descent = smooth(Math.min(1, pS * 24));
+      const nx = wide ? o.x : 0.5 + descent * 0.36;
+      const ny = wide ? o.y : (top + stageH * 0.5) / size.height * (1 - descent) + 0.14 * descent;
+      const height = wide ? o.height : stageH / size.height * 0.76 * (1 - descent) + 0.085 * descent;
+      const z = o.depth;
+      spatial.rayPoint.set((nx * 2 - 1) * introE, (1 - ny * 2) * introE, 0.5).unproject(cam).sub(cam.position).normalize();
+      const distance = (z - cam.position.z) / spatial.rayPoint.z;
+      g.position.copy(cam.position).addScaledVector(spatial.rayPoint, distance);
+      const viewHeight = 2 * Math.tan(cam.fov * Math.PI / 360) * (cam.position.z - z);
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      const gh = geometry.boundingBox!.max.y - geometry.boundingBox!.min.y;
+      g.scale.setScalar(viewHeight * height / gh * (1 + (1 - introE) * 0.2));
+    }
+
     const rotPhase = (t * Math.PI * 2) / MOTION.ambient.rotationPeriodSec;
-    const scrollSpinY = pS * Math.PI * 2 * MOTION.monogram.scrollFullTurns;
-    springs.inspect.target = state.inspect * P.geometry.inspectTurn;
+    const scrollSpinY = pS * Math.PI * 2 * P.ocean.turns;
+    springs.inspect.target = state.sculpture.yaw;
     springs.night.target = state.night ? 1 : 0;
     const night = springs.night.step(dt);
     const turn = springs.inspect.step(dt);
     springs.ry.target = scrollSpinY + (ptr.x - 0.5) * 0.48 * move + Math.sin(rotPhase) * 0.08;
     springs.rx.target = -(ptr.y - 0.5) * 0.30 * move + Math.cos(rotPhase * 0.85) * 0.05;
-    g.rotation.set(springs.rx.step(dt), springs.ry.step(dt) + turn - (1 - introE) * 0.62, 0);
+    const drag = state.sculpture;
+    if (!drag.active) {
+      drag.vx *= Math.exp(-P.ocean.inertia * dt); drag.vy *= Math.exp(-P.ocean.inertia * dt);
+      drag.yaw = (drag.yaw + drag.vx * dt) * Math.exp(-P.ocean.returnRate * dt);
+      drag.pitch = (drag.pitch + drag.vy * dt) * Math.exp(-P.ocean.returnRate * dt);
+    }
+    drag.pitch = THREE.MathUtils.clamp(drag.pitch, -P.ocean.tiltLimit, P.ocean.tiltLimit);
+    springs.inspect.target = drag.yaw;
+    g.rotation.set(springs.rx.step(dt) + drag.pitch, springs.ry.step(dt) + turn - (1 - introE) * 0.62, 0);
+    g.updateWorldMatrix(true, true);
+    spatial.box.setFromObject(g);
+    let left = Infinity, topPx = Infinity, right = -Infinity, bottom = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      const v = spatial.point.set(i & 1 ? spatial.box.max.x : spatial.box.min.x, i & 2 ? spatial.box.max.y : spatial.box.min.y, i & 4 ? spatial.box.max.z : spatial.box.min.z).project(cam);
+      const x = (v.x + 1) * size.width * 0.5, y = (1 - v.y) * size.height * 0.5;
+      left = Math.min(left, x); topPx = Math.min(topPx, y); right = Math.max(right, x); bottom = Math.max(bottom, y);
+    }
+    Object.assign(drag, { left, top: topPx, width: right - left, height: bottom - topPx });
     springs.force.target = ptr.seen ? Math.min(ptr.speed / 1.4, 1) * 0.68 + 0.16 : 0;
     const force = springs.force.step(dt);
 
@@ -235,6 +282,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     const lightPower = P.look.lighting * (1 - sub * 0.38);
 
     const bu = bgMat.uniforms;
+    bu.uCaustic.value = P.ocean.caustics * (1 - sub * 0.7);
     bu.uDive.value = intro;
     bu.uScatter.value = P.look.scatter * (1 - sub * 0.64) * (1 - night * 0.84);
     bu.uSediment.value = tierRef.current.name === "minimal" ? 0 : P.look.sediment + night * 1.4;
@@ -261,14 +309,14 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     if (Math.abs(gl.getPixelRatio() - want) > 0.01) setDpr(want);
     s.resize(tierRef.current.sim, tierRef.current.dye, aspect);
     if (!state.reduced) qc.current?.push(dt * 1000);
-    if (typeof window !== "undefined") window.__MZ__ = { fps: state.fps, frameMs: state.frameMs, tier: state.tier, dpr: gl.getPixelRatio(), form, intro, rotationY: g.rotation.y, scrollSmooth: pS, drawCalls: gl.info.render.calls, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, simRes: [s.velocity.w, s.velocity.h], dyeRes: [s.dye.w, s.dye.h] };
+    if (typeof window !== "undefined") window.__MZ__ = { fps: state.fps, frameMs: state.frameMs, tier: state.tier, dpr: gl.getPixelRatio(), form, intro, rotationY: g.rotation.y, rotationX: g.rotation.x, sculpture: { x: g.position.x, y: g.position.y, z: g.position.z, width: drag.width, height: drag.height, left: drag.left, top: drag.top, held: drag.active }, scrollSmooth: pS, drawCalls: gl.info.render.calls, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, simRes: [s.velocity.w, s.velocity.h], dyeRes: [s.dye.w, s.dye.h] };
   });
 
   return (
     <>
       <mesh geometry={bgGeo} material={bgMat} frustumCulled={false} renderOrder={-10} />
       <group ref={group}>
-        <mesh geometry={geometry} material={monoMat} frustumCulled={false} />
+        <mesh ref={mesh} geometry={geometry} material={monoMat} frustumCulled={false} />
       </group>
     </>
   );

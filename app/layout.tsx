@@ -4,6 +4,7 @@ import { SITE_URL, withBase } from "@/lib/siteConfig";
 import SiteShell from "@/ui/SiteShell";
 import "./globals.css";
 import "./abyss.css";
+import "./ocean.css";
 
 const display = Space_Grotesk({ subsets: ["latin"], variable: "--font-display", display: "swap" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });

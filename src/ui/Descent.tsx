@@ -1,5 +1,5 @@
 "use client";
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, type RefObject } from "react";
 import gsap from "gsap";
 import { listen, signal, state } from "@/engine/state";
 import { MOTION, motionDuration } from "@/engine/motionConfig";
@@ -41,7 +41,7 @@ export function useDescent(root: RefObject<HTMLElement | null>, enabled: boolean
           .call(() => {
             if (!skipping) el.setAttribute("data-emerging", "true");
           }, [], time * 0.64)
-          .fromTo(".hero-content, .inspection", { autoAlpha: 0 }, { autoAlpha: 1, duration: time * 0.14 }, time * 0.62)
+          .fromTo(".hero-content", { autoAlpha: 0 }, { autoAlpha: 1, duration: time * 0.14 }, time * 0.62)
           .fromTo(".name", { opacity: 0, letterSpacing: "0.42em" },
             { opacity: 1, letterSpacing: "0.26em", duration: time * 0.22 }, time * 0.62)
           .fromTo(".tl", { y: 30, clipPath: "inset(0 0 100% 0)" },
@@ -78,27 +78,15 @@ export function useDescent(root: RefObject<HTMLElement | null>, enabled: boolean
 
 export function Encounter() {
   const { immersive, reduced } = usePortfolioMode();
-  const slider = useRef<HTMLInputElement>(null);
-  const restore = () => {
-    state.inspect = 0;
-    if (slider.current) slider.current.value = "0";
-  };
   if (!immersive || reduced) return null;
   return <>
     <div className="entry">
-      <p>MAURYA / ZERO <span>ABYSS</span></p>
+      <p>MAURYA / ZERO <span>ABYSS OCEAN</span></p>
       <div>
         <button className="entry-sound" type="button" onClick={() => signal("enable")}>Enter with sound</button>
         <button type="button" className="skip-intro-btn" onClick={() => signal("skip")}>Skip intro</button>
       </div>
       <button className="silent" type="button" onClick={() => { signal("silence"); signal("skip"); }}>Enter silently</button>
     </div>
-    <label className="inspection">
-      <span>MK / Rotate</span>
-      <input aria-label="Rotate MK sculpture" type="range" min="-100" max="100" defaultValue="0" ref={slider}
-        onInput={e => { state.inspect = e.currentTarget.valueAsNumber / 100; }}
-        onPointerUp={restore} onPointerCancel={restore} onBlur={restore}
-        onKeyDown={e => { if (e.key === "Escape") restore(); }} />
-    </label>
   </>;
 }

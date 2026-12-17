@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { coreStrengths, identity, projects, milestones, journeys } from "@/data/projects";
 import { MOTION, motionDuration } from "@/engine/motionConfig";
 import { withBase } from "@/lib/siteConfig";
+import { attachOceanPath } from "@/engine/oceanPath";
 import { Encounter, useDescent } from "./Descent";
 import Chapters from "./Chapters";
 import Frontier from "./Frontier";
@@ -61,6 +62,8 @@ export default function HomeView() {
     };
   }, [immersive, reduced]);
 
+  useEffect(() => immersive && !reduced ? attachOceanPath() : undefined, [immersive, reduced]);
+
   const featured = projects.filter((p) => p.featured);
   const resumeHref = withBase(identity.resumePdf);
 
@@ -93,17 +96,22 @@ export default function HomeView() {
             </div>
             {immersive && (
               <div className="hero-subbar">
-                <p className="hint" aria-hidden="true">Move or tap to stir the fluid · Scroll to rotate MK</p>
+                <p className="hint" aria-hidden="true">Hold MK to turn it · Scroll to explore</p>
               </div>
             )}
           </div>
         </div>
       </section>
 
+      <section id="descent" className="block ocean-descent" aria-labelledby="descent-h">
+        <div><p className="eyebrow">02 / Descent</p><h2 id="descent-h">Beneath the surface,<br />every detail matters.</h2>
+        <p className="lede">Explore the systems behind the interface. Hold the titanium insignia to turn it, or follow the current into the work.</p></div>
+      </section>
+
       {/* CORE STRENGTHS */}
       <section id="current" className="block strengths-band" aria-labelledby="strengths-h">
         <div className="reveal">
-          <p className="eyebrow">01 / Current · Engineering Focus</p>
+          <p className="eyebrow">03 / Current · Engineering Focus</p>
           <h2 id="strengths-h">From desktop tools to real-time AI.</h2>
           <p className="lede">I care about the moments when a connection drops, a file changes or a model gets it wrong. That’s where I start designing the fallback.</p>
           <nav className="journeys" aria-label="Choose a path">
@@ -124,7 +132,7 @@ export default function HomeView() {
       <section id="work" className="block" aria-labelledby="work-h">
         <div className="section-head-row reveal">
           <div>
-            <p className="eyebrow">02 / Descent · Selected Work</p>
+            <p className="eyebrow">04 / Discovery · Selected Work</p>
             <h2 id="work-h">Selected engineering work.</h2>
           </div>
           <MagneticLink href="/projects" cursor="All">Browse All {projects.length} Projects →</MagneticLink>
@@ -200,7 +208,7 @@ export default function HomeView() {
       <section id="lab-preview" className="block" aria-labelledby="lab-h">
         <div className="section-head-row reveal">
           <div>
-            <p className="eyebrow">03 / Abyss · Engineering Lab</p>
+            <p className="eyebrow">05 / Abyss · Engineering Lab</p>
             <h2 id="lab-h">Run the experiments.</h2>
           </div>
           <MagneticLink primary href="/lab" cursor="Open Lab">Open Full Lab (8 Modules) →</MagneticLink>
@@ -271,7 +279,7 @@ export default function HomeView() {
 
       {/* RECRUITMENT, RESUME & CONTACT */}
       <section id="contact" className="block contact-band" aria-labelledby="contact-h">
-        <p className="eyebrow reveal">05 / Signal · Hiring Centre, Resume &amp; Contact</p>
+        <p className="eyebrow reveal">07 / Signal · Hiring Centre, Resume &amp; Contact</p>
         <h2 id="contact-h" className="reveal">Open to software engineering, full-stack, applied AI &amp; creative engineering roles.</h2>
         <p className="lede reveal">
           Recruiters and founders can review verified capabilities in two clicks via the Hiring Centre, download the one-page

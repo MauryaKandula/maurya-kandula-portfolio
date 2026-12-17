@@ -26,7 +26,7 @@ export default function Cursor() {
     const move = (e: PointerEvent) => {
       const target = e.target;
       if (!fine.matches || e.pointerType !== "mouse" || !(target instanceof Element)
-        || target.closest("input,textarea,select,dialog,[contenteditable],.pv-ink-pad")
+        || target.closest("input,textarea,select,dialog,[contenteditable],.pv-ink-pad,.mk-hold")
         || (e.buttons && !window.getSelection()?.isCollapsed)) return hide();
       x = e.clientX;
       y = e.clientY;

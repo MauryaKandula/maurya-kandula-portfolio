@@ -54,7 +54,7 @@ varying vec2 vUv;
 uniform sampler2D uDye; uniform sampler2D uVel;
 uniform vec2 uRes; uniform vec2 uDyeTexel; uniform float uTime;
 uniform float uBloom; uniform float uRefr; uniform float uRefl; uniform float uScroll; uniform vec2 uMono; uniform float uDive; uniform float uScatter; uniform float uSediment;
-uniform float uBackdrop; uniform float uWave;
+uniform float uBackdrop; uniform float uWave; uniform float uCaustic;
 ${envGLSL}
 float H(vec2 uv){ vec3 d = texture2D(uDye, uv).rgb; return dot(d, vec3(0.25, 0.5, 0.25)); }
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -129,6 +129,13 @@ void main(){
   float shafts = (0.38 + caustic*caustic*0.42 + 0.13*sin(ray*72.0 + 4.0*bends)) * sun;
   vec3 scattering = mix(vec3(0.025,0.32,0.57), vec3(0.006,0.09,0.34), depth);
   col += scattering * shafts * uScatter;
+  // Intersecting, refracted folds suggest distant ocean caustics in this same pass.
+  vec2 floorUv = vec2(water.x * asp, water.y * 1.4) + off * 0.22;
+  float c1 = sin(floorUv.x * 12.0 + floorUv.y * 8.0 + drift);
+  float c2 = sin(floorUv.x * -9.0 + floorUv.y * 11.0 - drift * 0.7 + c1 * 0.6);
+  float lace = pow(max(0.0, 1.0 - abs(c1 + c2)), 12.0);
+  col += vec3(0.008,0.12,0.23) * lace * uCaustic * (0.25 + depth * 0.5) * (1.0 - smoothstep(0.15,0.9,uv.y));
+  col *= 1.0 - depth * 0.10;
   if (uSediment > 0.0) {
     // One subpixel glint per sparse cell, carried inward during the descent.
     vec2 grid = (q + vec2(0.0, 0.012*uTime + uScroll*0.65)) * 11.0;

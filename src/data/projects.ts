@@ -465,7 +465,7 @@ export const milestones = [
 ];
 
 export const chapters = [
-  ["surface", "Surface"], ["current", "Current"], ["work", "Descent"],
+  ["surface", "Surface"], ["descent", "Descent"], ["current", "Current"], ["work", "Discovery"],
   ["lab-preview", "Abyss"], ["frontier", "Frontier"], ["contact", "Signal"],
 ] as const;
 

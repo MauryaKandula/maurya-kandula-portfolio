@@ -14,6 +14,7 @@ import { withBase } from "@/lib/siteConfig";
 import AskMaurya from "./AskMaurya";
 import Cursor from "./Cursor";
 import Tools from "./Tools";
+import SculptureControl from "./SculptureControl";
 import { ModeProvider, usePortfolioMode } from "./ModeContext";
 
 const Experience = dynamic(() => import("@/scene/Experience"), { ssr: false });
@@ -114,6 +115,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         </div>
       )}
       {immersive && !reduced && <Cursor />}
+      {isHome && immersive && !reduced && <SculptureControl />}
       {notice && <p className="notice" role="status">{notice}</p>}
 
       <header className="topbar">

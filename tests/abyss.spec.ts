@@ -25,8 +25,8 @@ test("descent, sound opt-in, session, replay, sculpture and terminal", async ({ 
   await expect(entry).toBeVisible();
   await page.getByRole("button", { name: "Enter silently" }).click();
   await expect(entry).toBeHidden();
-  const slider = page.getByLabel("Rotate MK sculpture");
-  await slider.press("End");
+  const slider = page.getByRole("button", { name: "MK sculpture", exact: true });
+  for (let i = 0; i < 6; i++) await slider.press("ArrowRight");
   await page.waitForFunction(() => Number(window.__MZ__?.rotationY) > 1);
   await slider.press("Escape");
   await page.waitForFunction(() => Math.abs(Number(window.__MZ__?.rotationY)) < 0.35);

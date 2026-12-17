@@ -73,7 +73,7 @@ export function createSound() {
     osc.start(start);
     osc.stop(start + length);
   };
-  let next = 0, bar = 0, last = -1, closed = false, enabled = false;
+  let next = 0, bar = 0, last = -1, depthAt = 0, closed = false, enabled = false;
   const mix = (prefs: Mix) => {
     const now = ctx.currentTime;
     enabled = prefs.music && prefs.musicLevel > 0;
@@ -82,11 +82,17 @@ export function createSound() {
   };
   const off = onTick(() => {
     const now = ctx.currentTime;
-    if (!enabled || ctx.state !== "running" || next > now + 0.3) return;
+    if (!enabled || ctx.state !== "running") return;
+    if (now > depthAt) {
+      const depth = Math.min(1, Math.abs(state.ocean.depth) / 3);
+      depthFilter.frequency.setTargetAtTime(1050 - depth * 570, now, 2.3);
+      wash.gain.setTargetAtTime(0.25 + depth * 0.13, now, 2.8);
+      depthAt = now + 0.3;
+    }
+    if (next > now + 0.3) return;
     const at = Math.max(next, now + 0.04);
     const chord = score[bar % score.length];
     const depth = Math.sin(Math.PI * state.scroll.smooth);
-    depthFilter.frequency.setTargetAtTime(1050 - depth * 620 + 180 * Math.cos(bar * 1.9), at, 2.3);
     const freq = (n: number) => 73.416 * 2 ** (n / 12);
     chord.forEach((n, i) => {
       const f = freq(n);

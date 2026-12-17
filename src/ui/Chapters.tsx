@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { chapters } from "@/data/projects";
-import { signal } from "@/engine/state";
+import { signal, state } from "@/engine/state";
 
 export default function Chapters() {
   const rail = useRef<HTMLElement>(null);
@@ -16,6 +16,7 @@ export default function Chapters() {
       const progress = Math.min(1, Math.max(0, window.scrollY / range));
       node.style.setProperty("--depth", String(progress));
       const index = Math.max(0, offsets.filter(y => y <= window.scrollY + innerHeight * 0.36).length - 1);
+      state.ocean.chapter = index;
       if (current === index) return;
       if (current >= 0) signal("chapter");
       current = index;

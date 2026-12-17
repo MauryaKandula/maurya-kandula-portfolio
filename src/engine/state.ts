@@ -4,6 +4,8 @@ export const state = {
   clicks: [] as { x: number; y: number; px: number; py: number; t: number }[],
   scroll: { raw: 0, smooth: 0, velocity: 0, section: 0 },
   inspect: 0,
+  ocean: { chapter: 0, x: 0.72, y: 0.5, height: 0.43, depth: 0 },
+  sculpture: { active: false, yaw: 0, pitch: 0, vx: 0, vy: 0, left: 0, top: 0, width: 0, height: 0, hit: null as null | ((x: number, y: number) => boolean) },
   night: false,
   form: 1, // liquid -> monogram formation progress (0..1)
   intro: 1, // entrance camera dolly progress (0..1)
