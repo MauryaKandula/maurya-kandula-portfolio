@@ -3,18 +3,26 @@ import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 type V2 = [number, number];
 
-/** Uniform-thickness (0.27) architectural outlines, counter-clockwise, centred on the origin after build. */
+/** Cyber-architectural chamfered outlines with aerodynamic 45-degree terminals and deeper milled bevels. */
 const M_OUTLINE: V2[] = [
-  [-1.66, -0.92], [-1.39, -0.92], [-1.39, 0.42], [-1.02, -0.32], [-0.82, -0.32], [-0.45, 0.42],
-  [-0.45, -0.92], [-0.18, -0.92], [-0.18, 0.92], [-0.5, 0.92], [-0.92, 0.08], [-1.34, 0.92], [-1.66, 0.92],
+  [-1.72, -0.94], [-1.39, -0.94], [-1.39, 0.38], [-1.03, -0.34], [-0.81, -0.34], [-0.45, 0.38],
+  [-0.45, -0.94], [-0.14, -0.94], [-0.14, 0.94], [-0.48, 0.94], [-0.92, 0.06], [-1.36, 0.94], [-1.72, 0.80],
 ];
 const K_OUTLINE: V2[] = [
-  [0.22, -0.92], [0.49, -0.92], [0.49, -0.07], [1.17, -0.92], [1.52, -0.92], [0.75, 0.04],
-  [1.46, 0.92], [1.11, 0.92], [0.49, 0.15], [0.49, 0.92], [0.22, 0.92],
+  [0.20, -0.94], [0.49, -0.94], [0.49, -0.07], [1.18, -0.94], [1.56, -0.94], [0.76, 0.04],
+  [1.48, 0.94], [1.12, 0.94], [0.49, 0.14], [0.49, 0.94], [0.20, 0.82],
+];
+
+/** Bioluminescent core veins inlaid into the M apex and K diagonal energy spine. */
+const M_VEIN: V2[] = [
+  [-1.24, 0.56], [-1.14, 0.62], [-0.92, 0.18], [-0.70, 0.62], [-0.60, 0.56], [-0.85, 0.04], [-0.99, 0.04],
+];
+const K_VEIN: V2[] = [
+  [0.64, 0.04], [1.22, 0.78], [1.31, 0.74], [0.74, 0.04], [1.34, -0.74], [1.24, -0.78],
 ];
 
 /** Closed polygon with every corner rounded by a small quadratic fillet (smooth bevel sweep, no miter spikes). */
-function roundedShape(pts: V2[], r = 0.028): THREE.Shape {
+function roundedShape(pts: V2[], r = 0.026): THREE.Shape {
   const s = new THREE.Shape();
   const n = pts.length;
   for (let i = 0; i < n; i++) {
@@ -63,28 +71,111 @@ function subdivide(pos: Float32Array, maxEdge: number, maxPasses: number): Float
   return new Float32Array(tris);
 }
 
-/** Liquid-titanium MK: two watertight beveled extrusions, evenly tessellated and smoothly welded. */
+function buildWeldedPart(geo: THREE.BufferGeometry, partId: number, offsetZ = 0) {
+  const welded = mergeVertices(geo, 1e-4);
+  geo.dispose();
+  if (offsetZ !== 0) welded.translate(0, 0, offsetZ);
+  welded.computeVertexNormals();
+  const flat = welded.toNonIndexed();
+  welded.dispose();
+  const pos = flat.getAttribute("position").array as Float32Array;
+  const norm = flat.getAttribute("normal").array as Float32Array;
+  const count = pos.length / 3;
+  const part = new Float32Array(count).fill(partId);
+  flat.dispose();
+  return { pos, norm, part };
+}
+
+function buildOrbitalKeel(sign: 1 | -1, high: boolean) {
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(sign * -1.55, sign * -1.16, sign * 0.30),
+    new THREE.Vector3(sign * -0.45, sign * -1.34, sign * 0.36),
+    new THREE.Vector3(sign * 0.85, sign * -1.22, sign * 0.28),
+    new THREE.Vector3(sign * 1.88, sign * -0.64, sign * 0.08),
+  ]);
+  const tube = new THREE.TubeGeometry(curve, high ? 40 : 24, 0.032, high ? 10 : 6, false);
+  // Subtle taper toward ends in Z/Y
+  const p = tube.getAttribute("position");
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const tip = Math.min(1, Math.max(0.25, 1.0 - Math.abs(x * 0.35)));
+    p.setZ(i, p.getZ(i) * (0.85 + 0.15 * tip));
+  }
+  return buildWeldedPart(tube, 2.0, 0);
+}
+
+/** Multi-part sculpted liquid-titanium MK: chamfered body (0), cyan core veins (1), and twin orbital keel arcs (2). */
 export function buildMonogramGeometry(segments: number): THREE.BufferGeometry {
   const high = segments >= 48;
   const bevelSegments = high ? 10 : 6;
+
+  // Part 0: Sculpted titanium MK main body
   const extruded = new THREE.ExtrudeGeometry([roundedShape(M_OUTLINE), roundedShape(K_OUTLINE)], {
-    depth: 0.24,
+    depth: 0.30,
     bevelEnabled: true,
-    bevelThickness: 0.072,
-    bevelSize: 0.054,
+    bevelThickness: 0.082,
+    bevelSize: 0.058,
     bevelSegments,
     steps: 3,
     curveSegments: high ? 14 : 8,
   });
-  const dense = subdivide(extruded.getAttribute("position").array as Float32Array, high ? 0.12 : 0.18, 5);
+  const denseBody = subdivide(extruded.getAttribute("position").array as Float32Array, high ? 0.12 : 0.18, 5);
   extruded.dispose();
+  const bodyRaw = new THREE.BufferGeometry();
+  bodyRaw.setAttribute("position", new THREE.BufferAttribute(denseBody, 3));
+  const body = buildWeldedPart(bodyRaw, 0.0, 0);
 
-  const raw = new THREE.BufferGeometry();
-  raw.setAttribute("position", new THREE.BufferAttribute(dense, 3));
-  const merged = mergeVertices(raw, 1e-4);
-  raw.dispose();
-  merged.center();
-  merged.computeVertexNormals();
-  merged.computeBoundingSphere();
-  return merged;
+  // Part 1: Embedded bioluminescent core veins
+  const veinExtrude = new THREE.ExtrudeGeometry([roundedShape(M_VEIN, 0.012), roundedShape(K_VEIN, 0.012)], {
+    depth: 0.34,
+    bevelEnabled: true,
+    bevelThickness: 0.022,
+    bevelSize: 0.016,
+    bevelSegments: high ? 4 : 2,
+    steps: 1,
+    curveSegments: high ? 8 : 4,
+  });
+  const vein = buildWeldedPart(veinExtrude, 1.0, -0.02);
+
+  // Part 2: Twin orbital titanium keel arcs
+  const keelA = buildOrbitalKeel(1, high);
+  const keelB = buildOrbitalKeel(-1, high);
+
+  // Center around the main body bounds so MK stays optically balanced
+  const parts = [body, vein, keelA, keelB];
+  const totalFloats = parts.reduce((acc, pt) => acc + pt.pos.length, 0);
+  const totalVerts = totalFloats / 3;
+  const mergedPos = new Float32Array(totalFloats);
+  const mergedNorm = new Float32Array(totalFloats);
+  const mergedPart = new Float32Array(totalVerts);
+
+  let vOff = 0;
+  for (const pt of parts) {
+    mergedPos.set(pt.pos, vOff * 3);
+    mergedNorm.set(pt.norm, vOff * 3);
+    mergedPart.set(pt.part, vOff);
+    vOff += pt.part.length;
+  }
+
+  // Center using main body bounding box
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (let i = 0; i < body.pos.length; i += 3) {
+    minX = Math.min(minX, body.pos[i]); maxX = Math.max(maxX, body.pos[i]);
+    minY = Math.min(minY, body.pos[i + 1]); maxY = Math.max(maxY, body.pos[i + 1]);
+    minZ = Math.min(minZ, body.pos[i + 2]); maxZ = Math.max(maxZ, body.pos[i + 2]);
+  }
+  const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5;
+  for (let i = 0; i < mergedPos.length; i += 3) {
+    mergedPos[i] -= cx;
+    mergedPos[i + 1] -= cy;
+    mergedPos[i + 2] -= cz;
+  }
+
+  const finalGeo = new THREE.BufferGeometry();
+  finalGeo.setAttribute("position", new THREE.BufferAttribute(mergedPos, 3));
+  finalGeo.setAttribute("normal", new THREE.BufferAttribute(mergedNorm, 3));
+  finalGeo.setAttribute("aPart", new THREE.BufferAttribute(mergedPart, 1));
+  finalGeo.computeBoundingBox();
+  finalGeo.computeBoundingSphere();
+  return finalGeo;
 }

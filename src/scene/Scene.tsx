@@ -62,7 +62,7 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     py: new Spring(0, 0, MOTION.monogram.ptrK, MOTION.monogram.ptrC),
     inspect: new Spring(0, 0, 66, 16),
     wave: new Spring(),
-    current: { previous: 0, hold: 0, peak: 0, dir: 1, prevAbsorb: 0, inkTimer: 0, cueAt: -10, peaked: false, autoYaw: 0, lastReset: 0 },
+    current: { previous: 0, hold: 0, peak: 0, dir: 1, prevAbsorb: 0, inkTimer: 0, cueAt: -10, peaked: false, autoYaw: 0, reformHold: 0, lastReset: 0 },
     night: new Spring(0, 0, 12, 7),
     force: new Spring(0, 0, MOTION.monogram.forceK, MOTION.monogram.forceC),
     subdued: new Spring(subdued ? 1 : 0, subdued ? 1 : 0, 28, 11),
@@ -243,7 +243,17 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
       springs.current.autoYaw = 0;
     }
     const lastLiquid = springs.current.prevAbsorb;
-    if (!drag.active && !subdued && !state.reduced && !document.hidden && lastLiquid < 0.85 && intro > 0.65) {
+    if (lastLiquid > 0.65) {
+      springs.current.autoYaw = 0;
+      springs.current.reformHold = 0.45;
+      if (lastLiquid >= 0.95) {
+        springs.ry.x = 0;
+        springs.ry.v = 0;
+      }
+    } else if (lastLiquid < 0.03 && intro >= 0.99) {
+      springs.current.reformHold = Math.max(0, springs.current.reformHold - dt);
+    }
+    if (!drag.active && !subdued && !state.reduced && !document.hidden && lastLiquid < 0.03 && intro >= 0.99 && springs.current.reformHold <= 0) {
       springs.current.autoYaw += P.ocean.autoSpinRate * dt;
     }
     springs.night.target = state.night ? 1 : 0;
@@ -337,12 +347,23 @@ export default function Scene({ onFail, subdued = false }: { onFail: (why: strin
     }
     clickAge.current += dt;
 
-    if (state.intro < 0.1) burstDone.current = 0;
-    if (state.intro > 0.14 && burstDone.current === 0 && !state.reduced) {
+    if (state.intro < 0.06) burstDone.current = 0;
+    if (state.intro > 0.08 && burstDone.current === 0 && !state.reduced) {
       burstDone.current = 1;
-      for (let i = 0; i < 14; i++) {
-        const a = (i / 14) * Math.PI * 2;
-        s.splat({ x: 0.5 + Math.cos(a) * 0.19 / aspect, y: 0.5 + Math.sin(a) * 0.19, dx: -Math.cos(a) * 930, dy: -Math.sin(a) * 930, color: (i % 3 ? BLUE : CYAN).map((v) => v * 0.55) as [number, number, number], radius: 0.1 });
+      const cx = group.current ? 0.5 + (group.current.position.x / halfW) * 0.5 : 0.74;
+      const cy = group.current ? 0.5 + (group.current.position.y / halfH) * 0.5 : 0.50;
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * Math.PI * 2;
+        const r = 0.22;
+        const tx = -Math.sin(a) * 320, ty = Math.cos(a) * 320;
+        s.splat({
+          x: cx + Math.cos(a) * r / aspect,
+          y: cy + Math.sin(a) * r,
+          dx: -Math.cos(a) * 860 + tx,
+          dy: -Math.sin(a) * 860 + ty,
+          color: (i % 3 ? BLUE : CYAN).map((v) => v * 0.52) as [number, number, number],
+          radius: 0.11,
+        });
       }
     }
     const sv = state.scroll.velocity;

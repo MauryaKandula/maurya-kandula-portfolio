@@ -78,30 +78,30 @@ float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yz
 vec3 backdrop(vec2 uv, float asp, float depth){
   vec2 c = uv - vec2(uMono.x, uMono.y);
   float rr = length(vec2(c.x * asp, c.y));
-  vec3 shallow = mix(vec3(0.004,0.014,0.038), vec3(0.008,0.042,0.12), 1.0 - smoothstep(0.0, 1.25, rr));
-  vec3 abyss = mix(vec3(0.001,0.004,0.014), vec3(0.004,0.022,0.068), 1.0 - smoothstep(0.0, 1.15, rr));
+  vec3 shallow = mix(vec3(0.008,0.028,0.072), vec3(0.018,0.095,0.24), 1.0 - smoothstep(0.0, 1.30, rr));
+  vec3 abyss = mix(vec3(0.0005,0.0014,0.006), vec3(0.0015,0.008,0.028), 1.0 - smoothstep(0.0, 1.10, rr));
   vec3 base = mix(shallow, abyss, depth);
-  base += vec3(0.0,0.11,0.34) * exp(-rr*rr*4.8) * (0.58 - 0.18 * depth);
+  base += vec3(0.0,0.14,0.42) * exp(-rr*rr*4.8) * (0.68 - 0.52 * depth);
   // Subtle distant submerged abyssal ridge / monolith silhouette in mid-ocean depth
-  float ridgeMask = smoothstep(0.14, 0.36, uScroll) * (1.0 - smoothstep(0.72, 0.94, uScroll));
+  float ridgeMask = smoothstep(0.14, 0.36, uScroll) * (1.0 - smoothstep(0.76, 0.96, uScroll));
   float ridgeH = 0.15 + 0.055 * sin(uv.x * 7.2 + uScroll * 1.4) + 0.025 * cos(uv.x * 19.0 - 0.8);
   float ridge = (1.0 - smoothstep(ridgeH - 0.012, ridgeH + 0.025, uv.y)) * ridgeMask;
-  base = mix(base, vec3(0.002, 0.007, 0.020), ridge * 0.65);
+  base = mix(base, vec3(0.001, 0.004, 0.012), ridge * 0.72);
   // Mid-distance bioluminescent sonar datum arcs drifting gently with scroll
   float arcR = length((uv - vec2(uMono.x, uMono.y - 0.08 + uScroll * 0.08)) * vec2(asp, 1.0));
   float sonar = exp(-abs(arcR - 0.44) * 95.0) + 0.6 * exp(-abs(arcR - 0.72) * 80.0);
-  base += vec3(0.0, 0.42, 0.78) * sonar * 0.085 * (1.0 - 0.3 * depth);
+  base += vec3(0.0, 0.45, 0.82) * sonar * (0.095 - 0.04 * depth);
   // Subtle architectural grid fade
   vec2 g = vec2(uv.x * asp, uv.y) * 14.0 + vec2(0.0, uScroll * 3.0);
   vec2 f = abs(fract(g) - 0.5);
   float line = max(smoothstep(0.486, 0.5, f.x), smoothstep(0.486, 0.5, f.y));
-  base += vec3(0.22,0.52,0.92) * line * 0.026 * (1.0 - smoothstep(0.2, 1.35, rr)) * (1.0 - depth * 0.4);
-  return base * uBackdrop;
+  base += vec3(0.22,0.52,0.92) * line * 0.026 * (1.0 - smoothstep(0.2, 1.35, rr)) * (1.0 - depth * 0.72);
+  return base * uBackdrop * mix(1.15, 0.22, depth);
 }
 
 void main(){
   vec2 uv = vUv; float asp = uRes.x / uRes.y;
-  float depth = smoothstep(0.0, 0.68, uScroll) * (1.0 - smoothstep(0.84, 1.0, uScroll));
+  float depth = smoothstep(0.0, 0.94, uScroll);
   vec2 e = uDyeTexel * 1.6;
   float h = H(uv);
   float hl = H(uv - vec2(e.x,0.0)), hr = H(uv + vec2(e.x,0.0)), ht = H(uv + vec2(0.0,e.y)), hb = H(uv - vec2(0.0,e.y));
@@ -163,16 +163,16 @@ void main(){
   float caustic = 0.5 + 0.5*cos(24.0*ray + bends*6.0 + drift);
   float sun = exp(-ray*ray*1.9 - fall*2.55);
   float shafts = (0.42 + caustic*caustic*0.44 + 0.14*sin(ray*72.0 + 4.0*bends)) * sun;
-  vec3 scattering = mix(vec3(0.03,0.36,0.64), vec3(0.008,0.10,0.36), depth);
-  col += scattering * shafts * uScatter;
+  vec3 scattering = mix(vec3(0.045,0.48,0.82), vec3(0.002,0.024,0.09), depth);
+  col += scattering * shafts * uScatter * (1.55 - depth * 1.25);
 
   // Distant ocean floor caustics
   vec2 floorUv = vec2(water.x * asp, water.y * 1.4) + off * 0.24;
   float c1 = sin(floorUv.x * 12.0 + floorUv.y * 8.0 + drift);
   float c2 = sin(floorUv.x * -9.0 + floorUv.y * 11.0 - drift * 0.7 + c1 * 0.6);
   float lace = pow(max(0.0, 1.0 - abs(c1 + c2)), 11.0);
-  col += vec3(0.01,0.14,0.28) * lace * uCaustic * (0.28 + depth * 0.55) * (1.0 - smoothstep(0.15,0.9,uv.y));
-  col *= 1.0 - depth * 0.10;
+  col += vec3(0.01,0.16,0.32) * lace * uCaustic * (0.42 - depth * 0.24) * (1.0 - smoothstep(0.15,0.9,uv.y));
+  col *= 1.0 - depth * 0.36;
 
   // Transported midnight-blue titanium current from dissolved MK
   if (darkMass > 0.003 || ink.g > 0.003) {
@@ -193,7 +193,7 @@ void main(){
     float sparkle = 0.55 + 0.45*cos(seed*40.0 + uTime*0.71);
     float pixel = clamp(24.0/uRes.y, 0.013, 0.04);
     float dust = (1.0 - smoothstep(0.0, pixel*1.5, length(mote))) * sparkle;
-    col += vec3(0.44,0.86,1.0) * dust * uSediment * step(0.72,seed) * (0.34 + sun + depth * 0.25);
+    col += vec3(0.44,0.88,1.0) * dust * uSediment * step(0.70,seed) * (0.34 + sun + depth * 0.85);
   }
 
   // Multi-scale bloom from fluid thickness
@@ -225,13 +225,12 @@ ${noiseGLSL}
 float easeOut(float x){ return 1.0 - pow(1.0 - clamp(x,0.0,1.0), 3.0); }
 
 vec3 basePos(vec3 p, vec3 n, float uForm, float uTime, float uScroll, out float t){
-  float stagger = (p.x * 0.5 + 0.5) * 0.35 + snoise(p * 0.8) * 0.08;
-  t = mix(easeOut(uForm * 1.45 - stagger), 1.0, smoothstep(0.92,1.0,uForm));
-  vec3 blob = vec3(0.12*p.x, p.y*0.78, p.z*0.5);
-  blob.x += 0.18*sin(p.y*3.0 + uTime*1.6);
-  blob += n * snoise(p * 1.4 + vec3(0.0, uTime * 0.18, 0.0)) * 0.08;
-  vec3 q = mix(blob, p, t);
-  float tw = uScroll * 0.08 * p.y;
+  float stagger = (p.x * 0.5 + 0.5) * 0.28 + snoise(p * 0.8) * 0.08;
+  t = mix(easeOut(uForm * 1.42 - stagger), 1.0, smoothstep(0.92,1.0,uForm));
+  vec3 q = p;
+  q.z -= (1.0 - t) * 1.35;
+  q.xy += n.xy * (1.0 - t) * 0.06;
+  float tw = uScroll * 0.05 * p.y;
   float cs = cos(tw), sn = sin(tw);
   q.xz = mat2(cs, -sn, sn, cs) * q.xz;
   return q;
@@ -254,10 +253,11 @@ float dispField(vec3 p, vec3 n0, float t, float uTime, float uDeform, vec3 uPoin
 
 /** Offscreen MK silhouette & active erosion mask rendered at simRes using exact camera + modelMatrix. */
 export const mkMaskVert = /* glsl */ `
+attribute float aPart;
 uniform sampler2D uVel;
 uniform float uLiquid; uniform float uTime; uniform float uForm; uniform float uDeform; uniform float uScroll;
 uniform vec3 uPointer; uniform float uPointerForce; uniform vec3 uClick; uniform float uRipple;
-varying vec3 vLocalPos; varying vec3 vNormalL; varying vec2 vVel;
+varying vec3 vLocalPos; varying vec3 vNormalL; varying vec2 vVel; varying float vForm; varying float vPart;
 ${mkTransformGLSL}
 void main(){
   vec3 n0 = normalize(normal);
@@ -269,39 +269,45 @@ void main(){
   vec4 clip = projectionMatrix * viewMatrix * wp;
   vec2 suv = clamp(clip.xy / max(0.0001, clip.w) * 0.5 + 0.5, 0.0, 1.0);
   vec2 vel = texture2D(uVel, suv).xy;
-  if (uLiquid > 0.001) {
+  float eff = max(uLiquid, 1.0 - t);
+  if (eff > 0.001) {
     float edgeW = mix(0.25, 1.0, 1.0 - abs(n0.z));
-    P.xy += clamp(vel * 0.00024, -0.08, 0.08) * uLiquid * edgeW;
+    P.xy += clamp(vel * 0.00024, -0.08, 0.08) * eff * edgeW;
     wp = modelMatrix * vec4(P, 1.0);
     clip = projectionMatrix * viewMatrix * wp;
   }
   vLocalPos = position;
   vNormalL = n0;
   vVel = vel;
+  vForm = t;
+  vPart = aPart;
   gl_Position = clip;
 }`;
 
 export const mkMaskFrag = /* glsl */ `
-varying vec3 vLocalPos; varying vec3 vNormalL; varying vec2 vVel;
+varying vec3 vLocalPos; varying vec3 vNormalL; varying vec2 vVel; varying float vForm; varying float vPart;
 uniform float uLiquid; uniform float uScrollDir; uniform float uTime;
 ${noiseGLSL}
 ${erosionGLSL}
 void main(){
+  float eff = clamp(max(uLiquid, 1.0 - vForm), 0.0, 1.0);
   float E = erosionField(vLocalPos, normalize(vNormalL), vVel, uScrollDir, uTime);
-  float thr = uLiquid * 1.24 - 0.12;
-  float solid = uLiquid <= 0.001 ? 1.0 : smoothstep(thr - 0.11, thr + 0.11, E);
-  float activeBand = (uLiquid > 0.01 && uLiquid < 0.99) ? exp(-pow((E - thr) * 8.5, 2.0)) : 0.0;
+  if (vPart > 0.5 && vPart < 1.5) E = clamp(E + 0.12, 0.0, 1.0);
+  float thr = eff * 1.24 - 0.12;
+  float solid = eff <= 0.001 ? 1.0 : smoothstep(thr - 0.11, thr + 0.11, E);
+  float activeBand = (eff > 0.01 && eff < 0.99) ? exp(-pow((E - thr) * 8.5, 2.0)) : 0.0;
   float dissolved = 1.0 - solid;
   gl_FragColor = vec4(1.0, activeBand, dissolved, 1.0);
 }`;
 
-/** Liquid-titanium MK: smooth beveled mesh with coherent fluid erosion & zero tube morph. */
+/** Multi-part sculpted liquid-titanium MK: chamfered body (0), cyan core veins (1), and orbital keel fins (2). */
 export const monoVert = /* glsl */ `
+attribute float aPart;
 uniform sampler2D uVel;
 uniform float uLiquid; uniform float uTime; uniform float uForm; uniform float uDeform; uniform float uScroll;
 uniform vec3 uPointer; uniform float uPointerForce; uniform vec3 uClick; uniform float uRipple;
 varying vec3 vWorldPos; varying vec3 vNormalW; varying float vDisp; varying float vForm;
-varying vec3 vLocalPos; varying vec3 vNormalL; varying vec2 vVel;
+varying vec3 vLocalPos; varying vec3 vNormalL; varying vec2 vVel; varying float vPart;
 ${mkTransformGLSL}
 void main(){
   vec3 n0 = normalize(normal);
@@ -319,13 +325,14 @@ void main(){
   vec4 clip = projectionMatrix * viewMatrix * wp;
   vec2 suv = clamp(clip.xy / max(0.0001, clip.w) * 0.5 + 0.5, 0.0, 1.0);
   vec2 vel = texture2D(uVel, suv).xy;
-  if (uLiquid > 0.001) {
+  float eff = max(uLiquid, 1.0 - t);
+  if (eff > 0.001) {
     float edgeW = mix(0.25, 1.0, 1.0 - abs(n0.z));
-    P.xy += clamp(vel * 0.00024, -0.08, 0.08) * uLiquid * edgeW;
+    P.xy += clamp(vel * 0.00024, -0.08, 0.08) * eff * edgeW;
     wp = modelMatrix * vec4(P, 1.0);
     clip = projectionMatrix * viewMatrix * wp;
   }
-  vDisp = d0; vForm = t;
+  vDisp = d0; vForm = t; vPart = aPart;
   vLocalPos = position; vNormalL = n0; vVel = vel;
   vWorldPos = wp.xyz;
   vNormalW = normalize(mat3(modelMatrix) * nn);
@@ -334,18 +341,20 @@ void main(){
 
 export const monoFrag = /* glsl */ `
 varying vec3 vWorldPos; varying vec3 vNormalW; varying float vDisp; varying float vForm;
-varying vec3 vLocalPos; varying vec3 vNormalL; varying vec2 vVel;
+varying vec3 vLocalPos; varying vec3 vNormalL; varying vec2 vVel; varying float vPart;
 uniform sampler2D uDye; uniform vec2 uRes; uniform float uRefl; uniform float uRefr; uniform float uBloom; uniform float uTime;
 uniform float uLiquid; uniform float uScrollDir;
 ${noiseGLSL}
 ${erosionGLSL}
 ${envGLSL}
 void main(){
+  float eff = clamp(max(uLiquid, 1.0 - vForm), 0.0, 1.0);
   float solid = 1.0;
   float meniscus = 0.0;
-  if (uLiquid > 0.001) {
+  if (eff > 0.001) {
     float E = erosionField(vLocalPos, normalize(vNormalL), vVel, uScrollDir, uTime);
-    float thr = uLiquid * 1.24 - 0.12;
+    if (vPart > 0.5 && vPart < 1.5) E = clamp(E + 0.12, 0.0, 1.0);
+    float thr = eff * 1.24 - 0.12;
     solid = smoothstep(thr - 0.11, thr + 0.11, E);
     if (solid < 0.02) discard;
     meniscus = smoothstep(0.02, 0.28, solid) * (1.0 - smoothstep(0.28, 0.65, solid));
@@ -358,33 +367,38 @@ void main(){
   float ndv = clamp(dot(N, V), 0.0, 1.0);
   vec3 R = reflect(-V, N);
 
-  vec3 baseTint = vec3(0.04, 0.095, 0.22);
+  vec3 baseTint = vPart > 1.5 ? vec3(0.02, 0.055, 0.14) : vec3(0.042, 0.105, 0.24);
   vec3 satin = studioEnv(normalize(R + vec3(0.0, 0.22, 0.0)));
   vec3 clear = studioEnv(R);
   float F = 0.56 + 0.44 * pow(1.0 - ndv, 4.0);
-  vec3 metal = baseTint + (satin * 0.58 + clear * 1.32 * (1.0 - aa)) * F * vec3(0.80, 0.90, 1.0) * uRefl;
+  vec3 metal = baseTint + (satin * 0.62 + clear * 1.38 * (1.0 - aa)) * F * vec3(0.82, 0.92, 1.0) * uRefl;
 
   vec2 suv = gl_FragCoord.xy / uRes;
   vec3 seen = texture2D(uDye, suv + N.xy * 0.04 * uRefr).rgb;
   float band = dot(R, vec3(0.10, 0.19, 0.0)) + dot(vWorldPos.xy, vec2(-0.063, 0.195)) + 0.10 + 0.13*sin(uTime*0.24);
   float strip = exp(-band*band*85.0) + 0.65*exp(-abs(band-0.05)*65.0);
-  metal += vec3(0.16,0.34,0.56) * strip * (1.0-aa) * uRefl * uLightPower;
+  metal += vec3(0.18,0.38,0.62) * strip * (1.0-aa) * uRefl * uLightPower;
   metal += seen * vec3(0.5, 0.9, 1.4) * 0.45 * pow(1.0 - ndv, 1.5) * uRefr;
 
   vec3 irid = 0.5 + 0.5 * cos(6.2831 * (vec3(0.55, 0.65, 0.8) + ndv * 0.9 + vDisp * 2.0));
   metal += irid * vec3(0.05, 0.12, 0.2) * (1.0 - ndv) * 0.55;
-  metal += vec3(0.18, 0.82, 1.0) * pow(1.0 - ndv, 3.4) * 0.42 * (1.0 - aa * 0.5);
+  metal += vec3(0.18, 0.84, 1.0) * pow(1.0 - ndv, 3.3) * (vPart > 1.5 ? 0.65 : 0.44) * (1.0 - aa * 0.5);
   float signalRim = pow(1.0 - ndv, 2.5) * smoothstep(0.02, 0.28, vForm) * (1.0 - smoothstep(0.55, 0.92, vForm));
-  metal += vec3(0.0, 0.9, 1.0) * signalRim * 0.95;
-  metal += vec3(0.1, 0.5, 1.0) * (1.0 - vForm) * 0.25;
-  metal += vec3(0.0, 0.4, 1.0) * uBloom * 0.03 * pow(1.0 - ndv, 2.0);
+  metal += vec3(0.0, 0.92, 1.0) * signalRim * 0.95;
+
+  // Embedded bioluminescent cyan core veins (aPart == 1.0)
+  if (vPart > 0.5 && vPart < 1.5) {
+    float corePulse = 0.72 + 0.28 * sin(uTime * 1.05 + vLocalPos.x * 2.0);
+    metal = mix(metal, vec3(0.05, 0.78, 1.0) * corePulse + vec3(0.55, 0.96, 1.0) * pow(ndv, 1.4) * 0.55, 0.82);
+  }
+
+  metal += vec3(0.0, 0.4, 1.0) * uBloom * 0.035 * pow(1.0 - ndv, 2.0);
 
   // Transition metallic titanium into refractive midnight-blue water along the eroding shoreline
-  vec3 waterEdge = vec3(0.012, 0.058, 0.15) + seen * vec3(0.12, 0.55, 0.85) + vec3(0.24, 0.88, 1.0) * pow(1.0 - ndv, 2.2) * 0.38;
+  vec3 waterEdge = vec3(0.012, 0.062, 0.16) + seen * vec3(0.12, 0.55, 0.85) + vec3(0.26, 0.90, 1.0) * pow(1.0 - ndv, 2.2) * 0.42;
   metal = mix(metal, waterEdge, meniscus * 0.88);
 
   metal = metal / (1.0 + metal * 0.35);
-  metal *= mix(0.18, 1.0, smoothstep(0.0, 0.78, vForm));
-  float alpha = uLiquid <= 0.001 ? 1.0 : smoothstep(0.02, 0.22, solid);
+  float alpha = eff <= 0.001 ? 1.0 : smoothstep(0.02, 0.22, solid);
   gl_FragColor = vec4(metal, alpha);
 }`;
